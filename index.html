@@ -94,6 +94,24 @@
     .reader-word.is-saved {
       border-bottom: 2px dotted #6366f1;
     }
+    /* Anchored Translation Popover Arrow */
+    #reader-trans-panel .popover-arrow {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: #ffffff;
+      border-left: 1px solid #c7d2fe;
+      border-top: 1px solid #c7d2fe;
+      transform: rotate(45deg);
+      pointer-events: none;
+    }
+    #reader-trans-panel.pos-below .popover-arrow {
+      top: -7px;
+    }
+    #reader-trans-panel.pos-above .popover-arrow {
+      bottom: -7px;
+      transform: rotate(225deg);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -183,7 +201,7 @@
           <i data-lucide="award" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
-          <p class="text-[11px] sm:text-xs text-slate-500 font-medium truncate">已精熟單字</p>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium truncate">熟練單字</p>
           <p class="text-base sm:text-xl font-bold text-slate-900 leading-tight">
             <span id="stat-mastered">0</span><span class="text-xs sm:text-sm font-normal text-slate-400"> / <span id="stat-total">0</span></span>
           </p>
@@ -210,7 +228,7 @@
           <i data-lucide="flame" class="w-5 h-5"></i>
         </div>
         <div class="min-w-0">
-          <p class="text-[11px] sm:text-xs text-slate-500 font-medium truncate">待加強單字</p>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium truncate">錯誤單字</p>
           <p class="text-base sm:text-xl font-bold text-slate-900 leading-tight" id="stat-learning">0</p>
         </div>
       </div>
@@ -218,6 +236,118 @@
 
     <!-- VIEW 1: FLASHCARDS -->
     <section id="view-flashcards" class="view-section animate-fade-up">
+      <!-- Daily Mission Card (Interactive Spelling Quiz Mode) -->
+      <div id="daily-mission-card" class="bg-white rounded-3xl border border-indigo-100 shadow-sm p-4 sm:p-6 mb-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 class="text-sm sm:text-base font-bold text-slate-900">每日任務：中文拼字測驗</h2>
+                <span id="dm-progress-pill" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">0 / 5 完成</span>
+              </div>
+              <p id="dm-ratio-summary" class="text-xs text-slate-500 mt-0.5">比例：新單字 2 · 錯誤單字 3 · 熟練單字 0（已背新字 0 / 50）</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap shrink-0">
+            <button id="dm-start-quiz-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1 shadow-xs transition">
+              <i data-lucide="keyboard" class="w-3.5 h-3.5"></i> 開始拼字任務
+            </button>
+            <button id="dm-start-fc-btn" type="button" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1 transition">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i> 字卡預習
+            </button>
+            <button id="dm-settings-btn" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1 transition">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> 任務設定
+            </button>
+            <button id="dm-refresh-btn" type="button" title="重新挑選今日任務單字" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-medium flex items-center gap-1 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> 換一批
+            </button>
+          </div>
+        </div>
+
+        <!-- Daily Mission Word Progress Chips -->
+        <div id="dm-word-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <!-- Inline Daily Mission Spelling Quiz Stage -->
+        <div id="dm-quiz-stage" class="hidden mt-4 pt-4 border-t border-slate-100">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="dm-q-counter" class="font-bold text-indigo-700">第 1 / 5 題</span>
+              <span id="dm-q-bucket-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">新單字</span>
+              <span id="dm-q-pos" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">n.</span>
+            </div>
+            <button id="dm-close-quiz-btn" type="button" class="text-slate-400 hover:text-slate-700 text-xs font-medium">收起測驗</button>
+          </div>
+
+          <div class="bg-slate-50/80 rounded-2xl border border-slate-200/80 p-4 sm:p-6">
+            <div class="text-center mb-4">
+              <p class="text-xs text-slate-500 mb-1">請依中文意思拼寫出正確英文單字</p>
+              <h3 id="dm-q-meaning" class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-3">中文意思</h3>
+              <div class="flex items-center justify-center gap-2 flex-wrap">
+                <button id="dm-q-speak-hint" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
+                  <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> 聽單字發音
+                </button>
+                <button id="dm-q-letter-hint" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+                  <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i> 字母提示
+                </button>
+              </div>
+              <p id="dm-q-hint-text" class="mt-2.5 text-base font-mono tracking-[0.25em] text-indigo-600 font-bold min-h-[22px]"></p>
+            </div>
+
+            <form id="dm-quiz-form" class="max-w-md mx-auto space-y-2.5" autocomplete="off">
+              <input
+                id="dm-q-input"
+                type="text"
+                placeholder="輸入英文單字拼寫..."
+                spellcheck="false"
+                autocomplete="off"
+                class="w-full text-center text-lg sm:text-xl font-bold tracking-wide rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 focus:outline-none focus:border-indigo-500 transition"
+              />
+              <button id="dm-q-submit" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base transition">
+                送出答案
+              </button>
+            </form>
+
+            <!-- Mandatory Answer Feedback + Example Sentence + Audio (shown on both right & wrong) -->
+            <div id="dm-q-feedback" class="hidden mt-4 rounded-2xl p-4 border bg-white">
+              <div class="flex items-start justify-between gap-2 flex-wrap mb-2">
+                <div>
+                  <p id="dm-q-fb-title" class="text-sm font-bold"></p>
+                  <p id="dm-q-fb-status" class="text-xs text-slate-500 mt-0.5"></p>
+                </div>
+                <button id="dm-q-next-btn" type="button" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition">
+                  下一題 →
+                </button>
+              </div>
+
+              <!-- Word Answer + Speak Word -->
+              <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3.5 py-2.5 mb-2.5 border border-slate-100">
+                <div class="min-w-0">
+                  <span id="dm-q-fb-word" class="text-lg font-extrabold text-slate-900"></span>
+                  <span id="dm-q-fb-ipa" class="text-xs font-mono text-slate-400 ml-1.5"></span>
+                </div>
+                <button id="dm-q-fb-speak-word" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-1 transition">
+                  <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> 朗讀單字
+                </button>
+              </div>
+
+              <!-- Example Sentence + Chinese Translation + Speak Sentence -->
+              <div class="bg-indigo-50/50 rounded-xl p-3.5 border border-indigo-100/80">
+                <div class="flex items-start justify-between gap-2">
+                  <p id="dm-q-fb-ex" class="text-sm font-semibold text-slate-800 leading-relaxed"></p>
+                  <button id="dm-q-fb-speak-ex" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold flex items-center gap-1 transition">
+                    <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> 朗讀例句
+                  </button>
+                </div>
+                <p id="dm-q-fb-ex-zh" class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Category Filters -->
       <div class="flex items-center justify-between gap-3 mb-5 flex-wrap">
         <div id="fc-category-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
@@ -403,7 +533,7 @@
       </div>
 
       <!-- Reader Content Stage -->
-      <div id="reader-stage" class="hidden space-y-4">
+      <div id="reader-stage" class="hidden relative space-y-4">
         <!-- Selection Action Bar (appears when user highlights a sentence on mobile/desktop) -->
         <div id="reader-selection-bar" class="hidden sticky top-20 z-20 bg-indigo-600 text-white rounded-2xl px-4 py-2.5 shadow-lg flex items-center justify-between gap-3">
           <p id="reader-selection-preview" class="text-xs sm:text-sm font-medium truncate">已選取句子...</p>
@@ -413,43 +543,44 @@
         </div>
 
         <article id="reader-content" class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-10 leading-8 text-slate-800 space-y-4 select-text" style="font-size: 17px;"></article>
-      </div>
 
-      <!-- Translation Drawer / Floating Panel -->
-      <div id="reader-trans-panel" class="hidden fixed bottom-16 md:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-2xl bg-white rounded-3xl border border-indigo-200 shadow-2xl shadow-slate-900/15 p-4 sm:p-5 animate-fade-up">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span id="trans-mode-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700">單字翻譯</span>
-              <span id="trans-pos" class="text-xs font-semibold text-slate-500"></span>
-              <span id="trans-ipa" class="text-xs font-mono text-slate-400"></span>
+        <!-- Anchored Translation Popover (Fixed near clicked word / highlighted text) -->
+        <div id="reader-trans-panel" class="hidden absolute z-30 w-[min(340px,calc(100%-16px))] bg-white rounded-2xl border border-indigo-200 shadow-xl shadow-slate-900/15 p-3.5 sm:p-4 pos-below">
+          <div id="trans-popover-arrow" class="popover-arrow" style="left: 24px;"></div>
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span id="trans-mode-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">單字翻譯</span>
+                <span id="trans-pos" class="text-xs font-semibold text-slate-500"></span>
+                <span id="trans-ipa" class="text-xs font-mono text-slate-400"></span>
+              </div>
+              <p id="trans-source" class="text-sm sm:text-base font-bold text-slate-900 mt-1 break-words max-h-20 overflow-y-auto"></p>
             </div>
-            <p id="trans-source" class="text-base sm:text-lg font-bold text-slate-900 mt-1.5 break-words max-h-24 overflow-y-auto"></p>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="trans-speak-btn" type="button" title="朗讀英文" class="w-8 h-8 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 flex items-center justify-center transition">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+              </button>
+              <button id="trans-close-btn" type="button" title="關閉翻譯" class="w-8 h-8 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button id="trans-speak-btn" type="button" title="朗讀英文" class="w-9 h-9 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 flex items-center justify-center transition">
-              <i data-lucide="volume-2" class="w-4 h-4"></i>
-            </button>
-            <button id="trans-close-btn" type="button" title="關閉翻譯" class="w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition">
-              <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
+
+          <div class="mt-2.5 rounded-xl bg-slate-50 border border-slate-100 p-3">
+            <p id="trans-result" class="text-sm font-semibold text-slate-800 leading-relaxed">翻譯中...</p>
+            <p id="trans-en-def" class="hidden text-xs text-slate-500 mt-1.5 leading-relaxed"></p>
           </div>
-        </div>
 
-        <div class="mt-3 rounded-2xl bg-slate-50 border border-slate-100 p-3.5">
-          <p id="trans-result" class="text-sm sm:text-base font-semibold text-slate-800 leading-relaxed">翻譯中...</p>
-          <p id="trans-en-def" class="hidden text-xs text-slate-500 mt-1.5 leading-relaxed"></p>
-        </div>
-
-        <div class="mt-3 flex items-center justify-between gap-2 flex-wrap">
-          <p id="trans-context-note" class="text-[11px] text-slate-400 truncate max-w-[240px] sm:max-w-sm"></p>
-          <div class="flex items-center gap-2 ml-auto">
-            <button id="trans-copy-btn" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 flex items-center gap-1 transition">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製
-            </button>
-            <button id="trans-save-word-btn" type="button" class="hidden px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1 shadow-xs transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> 加入單字庫
-            </button>
+          <div class="mt-2.5 flex items-center justify-between gap-2 flex-wrap">
+            <p id="trans-context-note" class="text-[11px] text-slate-400 truncate max-w-[160px]"></p>
+            <div class="flex items-center gap-1.5 ml-auto">
+              <button id="trans-copy-btn" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600 flex items-center gap-1 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> 複製
+              </button>
+              <button id="trans-save-word-btn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1 shadow-xs transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> 加入單字庫
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -485,7 +616,8 @@
           <div>
             <label for="quiz-cat-select" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">單字範圍</label>
             <select id="quiz-cat-select" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="all">全部單字</option>
+              <option value="daily">今日任務（固定 5 字）</option>
+              <option value="all" selected>全部單字</option>
               <option value="learning">僅測驗待加強單字</option>
               <option value="日常會話">日常會話</option>
               <option value="商務職場">商務職場</option>
@@ -589,7 +721,8 @@
       <div class="max-w-xl mx-auto">
         <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
           <select id="spell-cat-select" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="all">全部單字</option>
+            <option value="daily">今日任務（固定 5 字）</option>
+            <option value="all" selected>全部單字</option>
             <option value="learning">待加強單字</option>
             <option value="日常會話">日常會話</option>
             <option value="商務職場">商務職場</option>
@@ -678,10 +811,11 @@
             <option value="851-990">金證 851–990</option>
           </select>
           <select id="wb-status-filter" class="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="active" selected>單字庫（隱藏熟練單字）</option>
+            <option value="new">新單字</option>
+            <option value="learning">錯誤單字</option>
+            <option value="mastered">熟練單字（暫時隱藏）</option>
             <option value="all">全部狀態</option>
-            <option value="new">未學習</option>
-            <option value="learning">待加強</option>
-            <option value="mastered">已精熟</option>
           </select>
         </div>
 
@@ -872,6 +1006,70 @@
     </div>
   </div>
 
+  <!-- Daily Mission Settings Modal -->
+  <div id="dm-settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-200 animate-fade-up max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">每日任務設定</h3>
+          <p class="text-xs text-slate-500 mt-0.5">自由調整每日題數（5–50 字）與三類單字比例</p>
+        </div>
+        <button id="close-dm-settings" type="button" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Total Count Slider (5 - 50) -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+          <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+            <label for="dm-total-slider" class="text-slate-700">每日任務總單字數</label>
+            <span class="text-indigo-700 font-extrabold text-base"><span id="dm-total-val">5</span> 字</span>
+          </div>
+          <input id="dm-total-slider" type="range" min="5" max="50" step="1" value="5" class="w-full accent-indigo-600 cursor-pointer" />
+          <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+            <span>下限 5 字</span>
+            <span>25 字</span>
+            <span>上限 50 字</span>
+          </div>
+        </div>
+
+        <!-- Ratio Controls -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-slate-700">單字比例設定（權重）</p>
+            <button id="dm-reset-ratio-btn" type="button" class="text-[11px] font-semibold text-indigo-600 hover:underline">恢復系統階段預設</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="dm-ratio-new" class="block text-[11px] font-semibold text-indigo-700 mb-1">新單字</label>
+              <input id="dm-ratio-new" type="number" min="0" max="50" value="2" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="dm-ratio-wrong" class="block text-[11px] font-semibold text-amber-700 mb-1">錯誤單字</label>
+              <input id="dm-ratio-wrong" type="number" min="0" max="50" value="3" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div>
+              <label for="dm-ratio-mastered" class="block text-[11px] font-semibold text-emerald-700 mb-1">熟練單字</label>
+              <input id="dm-ratio-mastered" type="number" min="0" max="50" value="0" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-indigo-50/80 border border-indigo-100 p-3 text-xs text-indigo-900">
+            <p id="dm-allocation-preview" class="font-bold">預計分配：新單字 2 字 · 錯誤單字 3 字 · 熟練單字 0 字</p>
+            <p id="dm-phase-note" class="text-[11px] text-indigo-700 mt-1">階段規則：已背新單字超過 50 個後，預設會自動調整為 2 : 2 : 1（錯誤單字連對 3 次升級熟練；閱讀加入的生字會優先排入）。</p>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="cancel-dm-settings" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">取消</button>
+          <button id="save-dm-settings" type="button" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">儲存並套用</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Confirmation Modal (replaces confirm()) -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-slate-200 animate-fade-up">
@@ -972,7 +1170,206 @@
         { id: 'w33', word: 'landmark', ipa: '/ˈlændmɑːrk/', pos: 'n.', meaning: '地標、里程碑', example: 'Taipei 101 is an iconic landmark visible from across the city.', exampleZh: '台北 101 是從城市各處都能看見的指標性地標。', category: '旅遊探索', toeicLevel: 580, status: 'new' },
         { id: 'w34', word: 'souvenir', ipa: '/ˌsuːvəˈnɪr/', pos: 'n.', meaning: '紀念品、伴手禮', example: 'I bought a handcrafted ceramic mug as a souvenir from Kyoto.', exampleZh: '我在京都買了一個手工陶瓷馬克杯當紀念品。', category: '旅遊探索', toeicLevel: 550, status: 'new' },
         { id: 'w35', word: 'cosmopolitan', ipa: '/ˌkɑːzməˈpɑːlɪtən/', pos: 'adj.', meaning: '國際化的、多元文化的', example: 'London is a vibrant, cosmopolitan city with people from all over the world.', exampleZh: '倫敦是一座充滿活力、匯聚世界各地人士的國際化城市。', category: '旅遊探索', toeicLevel: 790, status: 'new' },
-        { id: 'w36', word: 'wanderlust', ipa: '/ˈwɑːndərlʌst/', pos: 'n.', meaning: '強烈的旅行渴望、漫遊癖', example: 'Reading travel blogs always sparks my wanderlust.', exampleZh: '閱讀旅遊部落格總會激起我想去旅行的衝動。', category: '旅遊探索', toeicLevel: 830, status: 'new' }
+        { id: 'w36', word: 'wanderlust', ipa: '/ˈwɑːndərlʌst/', pos: 'n.', meaning: '強烈的旅行渴望、漫遊癖', example: 'Reading travel blogs always sparks my wanderlust.', exampleZh: '閱讀旅遊部落格總會激起我想去旅行的衝動。', category: '旅遊探索', toeicLevel: 830, status: 'new' },
+
+        // 擴充精選多益 700–850 核心與全程度單字庫
+        { id: 'w67', word: 'adhere', ipa: '/ədˈhɪr/', pos: 'v.', meaning: '遵守、堅持（規定或協議）', example: 'All contractors must adhere strictly to the site safety guidelines.', exampleZh: '所有承包商都必須嚴格遵守工地安全準則。', category: '多益核心', toeicLevel: 760, status: 'new' },
+        { id: 'w68', word: 'arbitration', ipa: '/ˌɑːrbɪˈtreɪʃn/', pos: 'n.', meaning: '仲裁、公斷', example: 'Both companies agreed to resolve the contract dispute through arbitration.', exampleZh: '雙方公司同意透過仲裁解決合約糾紛。', category: '多益核心', toeicLevel: 840, status: 'new' },
+        { id: 'w69', word: 'authorize', ipa: '/ˈɔːθəraɪz/', pos: 'v.', meaning: '授權、批准', example: 'Only the regional director can authorize purchases over ten thousand dollars.', exampleZh: '只有區域總監有權批准超過一萬美元的採購。', category: '多益核心', toeicLevel: 710, status: 'new' },
+        { id: 'w70', word: 'binding', ipa: '/ˈbaɪndɪŋ/', pos: 'adj.', meaning: '具法律約束力的', example: 'Once signed by both parties, the lease becomes legally binding.', exampleZh: '租約經雙方簽署後即具有法律約束力。', category: '多益核心', toeicLevel: 820, status: 'new' },
+        { id: 'w71', word: 'clause', ipa: '/klɔːz/', pos: 'n.', meaning: '條款、款項', example: 'Please review the confidentiality clause before signing the agreement.', exampleZh: '簽署協議前請仔細檢閱保密條款。', category: '多益核心', toeicLevel: 780, status: 'new' },
+        { id: 'w72', word: 'confidential', ipa: '/ˌkɑːnfɪˈdenʃl/', pos: 'adj.', meaning: '機密的、保密的', example: 'The financial projections in this document are strictly confidential.', exampleZh: '這份文件中的財務預測屬於高度機密。', category: '多益核心', toeicLevel: 710, status: 'new' },
+        { id: 'w73', word: 'consent', ipa: '/kənˈsent/', pos: 'n.', meaning: '同意、許可', example: 'Written consent from management is required to publish internal data.', exampleZh: '公開內部數據須取得管理層的書面同意。', category: '多益核心', toeicLevel: 740, status: 'new' },
+        { id: 'w74', word: 'criteria', ipa: '/kraɪˈtɪriə/', pos: 'n.', meaning: '標準、準則（複數）', example: 'Applicants will be evaluated based on three main selection criteria.', exampleZh: '申請者將依據三項主要評選標準進行評估。', category: '多益核心', toeicLevel: 750, status: 'new' },
+        { id: 'w75', word: 'designation', ipa: '/ˌdezɪɡˈneɪʃn/', pos: 'n.', meaning: '指定、職稱、標示', example: 'Her new job designation reflects her expanded leadership duties.', exampleZh: '她的新職稱反映了她擴大的領導職責。', category: '多益核心', toeicLevel: 810, status: 'new' },
+        { id: 'w76', word: 'disclosure', ipa: '/dɪsˈkloʊʒər/', pos: 'n.', meaning: '揭露、公開（資訊）', example: 'Full disclosure of potential conflicts of interest is mandatory.', exampleZh: '必須完整揭露任何潛在的利益衝突。', category: '多益核心', toeicLevel: 820, status: 'new' },
+        { id: 'w77', word: 'eligible', ipa: '/ˈelɪdʒəbl/', pos: 'adj.', meaning: '符合資格的、合格的', example: 'Full-time employees are eligible for the annual health checkup.', exampleZh: '全職員工皆符合年度健康檢查資格。', category: '多益核心', toeicLevel: 720, status: 'new' },
+        { id: 'w78', word: 'enforce', ipa: '/ɪnˈfɔːrs/', pos: 'v.', meaning: '執行、強制實施', example: 'The building manager will enforce the new visitor registration policy.', exampleZh: '大樓管理員將嚴格執行新的訪客登記規定。', category: '多益核心', toeicLevel: 760, status: 'new' },
+        { id: 'w79', word: 'exempt', ipa: '/ɪɡˈzempt/', pos: 'adj.', meaning: '豁免的、免除的', example: 'Nonprofit organizations are generally exempt from certain local taxes.', exampleZh: '非營利組織通常可免繳部分地方稅。', category: '多益核心', toeicLevel: 810, status: 'new' },
+        { id: 'w80', word: 'expiration', ipa: '/ˌekspəˈreɪʃn/', pos: 'n.', meaning: '期滿、到期', example: 'We will send a renewal reminder thirty days prior to lease expiration.', exampleZh: '我們會在租約到期前三十天寄發續約提醒。', category: '多益核心', toeicLevel: 730, status: 'new' },
+        { id: 'w81', word: 'grievance', ipa: '/ˈɡriːvəns/', pos: 'n.', meaning: '不滿、申訴、委屈', example: 'Human resources established a clear procedure for filing workplace grievances.', exampleZh: '人資部門建立了明確的職場申訴流程。', category: '多益核心', toeicLevel: 850, status: 'new' },
+        { id: 'w82', word: 'implement', ipa: '/ˈɪmplɪment/', pos: 'v.', meaning: '實施、落實、執行', example: 'The IT team plans to implement the new security protocol next week.', exampleZh: '資訊團隊計畫下週開始實施新的資安規範。', category: '多益核心', toeicLevel: 700, status: 'new' },
+        { id: 'w83', word: 'incur', ipa: '/ɪnˈkɜːr/', pos: 'v.', meaning: '招致、蒙受（費用或損失）', example: 'Late cancellations will incur a twenty-percent administrative fee.', exampleZh: '逾期取消將產生百分之二十的行政手續費。', category: '多益核心', toeicLevel: 820, status: 'new' },
+        { id: 'w84', word: 'indemnify', ipa: '/ɪnˈdemnɪfaɪ/', pos: 'v.', meaning: '賠償、保障免受損失', example: 'The vendor agreed to indemnify the client against patent claims.', exampleZh: '供應商同意就專利索賠向客戶提供賠償保障。', category: '多益核心', toeicLevel: 890, status: 'new' },
+        { id: 'w85', word: 'infringement', ipa: '/ɪnˈfrɪndʒmənt/', pos: 'n.', meaning: '侵權、違規', example: 'Using unlicensed photos in advertisements constitutes copyright infringement.', exampleZh: '在廣告中使用未授權照片構成著作權侵權。', category: '多益核心', toeicLevel: 840, status: 'new' },
+        { id: 'w86', word: 'jurisdiction', ipa: '/ˌdʒʊrɪsˈdɪkʃn/', pos: 'n.', meaning: '管轄權、司法權限', example: 'This contract shall be governed under the jurisdiction of local courts.', exampleZh: '本合約受當地法院之管轄權規範。', category: '多益核心', toeicLevel: 860, status: 'new' },
+        { id: 'w87', word: 'legislation', ipa: '/ˌledʒɪsˈleɪʃn/', pos: 'n.', meaning: '法規、立法', example: 'Recent environmental legislation requires factories to lower emissions.', exampleZh: '最新的環保法規要求工廠降低排放量。', category: '多益核心', toeicLevel: 790, status: 'new' },
+        { id: 'w88', word: 'litigation', ipa: '/ˌlɪtɪˈɡeɪʃn/', pos: 'n.', meaning: '訴訟、打官司', example: 'Settling the dispute out of court saved both sides from costly litigation.', exampleZh: '庭外和解讓雙方免於昂貴的訴訟程序。', category: '多益核心', toeicLevel: 870, status: 'new' },
+        { id: 'w89', word: 'memorandum', ipa: '/ˌmeməˈrændəm/', pos: 'n.', meaning: '備忘錄、內部公告', example: 'The CEO circulated a memorandum announcing the office relocation.', exampleZh: '執行長發布了一份備忘錄，宣布辦公室搬遷事宜。', category: '多益核心', toeicLevel: 770, status: 'new' },
+        { id: 'w90', word: 'notify', ipa: '/ˈnoʊtɪfaɪ/', pos: 'v.', meaning: '通知、告知', example: 'Please notify the front desk if you expect any external guests.', exampleZh: '若預計有外部訪客，請提前通知櫃檯。', category: '多益核心', toeicLevel: 700, status: 'new' },
+        { id: 'w91', word: 'obligation', ipa: '/ˌɑːblɪˈɡeɪʃn/', pos: 'n.', meaning: '義務、責任', example: 'Reviewing this proposal places you under no financial obligation.', exampleZh: '審閱這份提案不會對您產生任何付款義務。', category: '多益核心', toeicLevel: 750, status: 'new' },
+        { id: 'w92', word: 'ordinance', ipa: '/ˈɔːrdɪnəns/', pos: 'n.', meaning: '地方法令、條例', example: 'A city noise ordinance prohibits construction work after 8 p.m.', exampleZh: '市府噪音條例禁止晚上八點後進行施工。', category: '多益核心', toeicLevel: 840, status: 'new' },
+        { id: 'w93', word: 'pending', ipa: '/ˈpendɪŋ/', pos: 'adj.', meaning: '待決的、尚未確定的', example: 'The merger remains pending approval from regulatory authorities.', exampleZh: '這項併購案仍在等待監管機關批准。', category: '多益核心', toeicLevel: 760, status: 'new' },
+        { id: 'w94', word: 'petition', ipa: '/pəˈtɪʃn/', pos: 'n.', meaning: '請願書、正式申請', example: 'Residents signed a petition requesting a new crosswalk near the station.', exampleZh: '居民連署請願，要求在車站附近增設斑馬線。', category: '多益核心', toeicLevel: 790, status: 'new' },
+        { id: 'w95', word: 'prerequisite', ipa: '/ˌpriːˈrekwəzɪt/', pos: 'n.', meaning: '先決條件、必備條件', example: 'Fluency in two languages is a prerequisite for this diplomatic role.', exampleZh: '精通兩種語言是這個外交職位的必備條件。', category: '多益核心', toeicLevel: 830, status: 'new' },
+        { id: 'w96', word: 'ratify', ipa: '/ˈrætɪfaɪ/', pos: 'v.', meaning: '正式批准、認可', example: 'Shareholders are expected to ratify the board’s proposal next month.', exampleZh: '股東預計下個月正式批准董事會的提案。', category: '多益核心', toeicLevel: 860, status: 'new' },
+        { id: 'w97', word: 'redact', ipa: '/rɪˈdækt/', pos: 'v.', meaning: '塗黑隱藏、刪節（機密資料）', example: 'Personal bank numbers were redacted before the audit report was shared.', exampleZh: '稽核報告公開前已將個人銀行帳號隱蔽處理。', category: '多益核心', toeicLevel: 880, status: 'new' },
+        { id: 'w98', word: 'revoke', ipa: '/rɪˈvoʊk/', pos: 'v.', meaning: '撤銷、廢除（資格或權限）', example: 'Security will immediately revoke access badges for departing staff.', exampleZh: '保全系統將立即撤銷離職員工的門禁卡權限。', category: '多益核心', toeicLevel: 830, status: 'new' },
+        { id: 'w99', word: 'statute', ipa: '/ˈstætʃuːt/', pos: 'n.', meaning: '法規、成文法', example: 'The new tax statute takes effect at the start of the fiscal year.', exampleZh: '新稅法將於新會計年度開始時生效。', category: '多益核心', toeicLevel: 870, status: 'new' },
+        { id: 'w100', word: 'terminate', ipa: '/ˈtɜːrmɪneɪt/', pos: 'v.', meaning: '終止、結束（合約或服務）', example: 'Either party may terminate the agreement with sixty days’ written notice.', exampleZh: '任一方皆可提前六十天書面通知終止合約。', category: '多益核心', toeicLevel: 740, status: 'new' },
+        { id: 'w101', word: 'waive', ipa: '/weɪv/', pos: 'v.', meaning: '免除、放棄（費用或權利）', example: 'The bank agreed to waive the annual fee for loyal cardholders.', exampleZh: '銀行同意為忠實持卡人免除年費。', category: '多益核心', toeicLevel: 810, status: 'new' },
+        { id: 'w102', word: 'accrue', ipa: '/əˈkruː/', pos: 'v.', meaning: '累積、自然增加（利息或假期）', example: 'Employees accrue two days of paid vacation for every month worked.', exampleZh: '員工每工作滿一個月可累積兩天有薪年假。', category: '多益核心', toeicLevel: 840, status: 'new' },
+        { id: 'w103', word: 'appraisal', ipa: '/əˈpreɪzl/', pos: 'n.', meaning: '評估、估價、績效考核', example: 'An independent appraisal estimated the property value at two million dollars.', exampleZh: '獨立鑑價結果估計該房產價值為兩百萬美元。', category: '多益核心', toeicLevel: 800, status: 'new' },
+        { id: 'w104', word: 'arrears', ipa: '/əˈrɪrz/', pos: 'n.', meaning: '欠款、逾期未付帳款', example: 'Accounts that fall sixty days in arrears are transferred to billing.', exampleZh: '逾期六十天未繳的帳戶將移交帳務部門處理。', category: '多益核心', toeicLevel: 850, status: 'new' },
+        { id: 'w105', word: 'audit', ipa: '/ˈɔːdɪt/', pos: 'n.', meaning: '稽核、查帳', example: 'Our annual financial audit was completed with zero irregularities.', exampleZh: '我們的年度財務稽核已順利完成，沒有任何異常。', category: '多益核心', toeicLevel: 720, status: 'new' },
+        { id: 'w106', word: 'backorder', ipa: '/ˈbækɔːrdər/', pos: 'n.', meaning: '缺貨待補訂單', example: 'Due to high demand, the ergonomic desk chair is currently on backorder.', exampleZh: '因需求旺盛，這款人體工學辦公椅目前處於缺貨待補狀態。', category: '多益核心', toeicLevel: 770, status: 'new' },
+        { id: 'w107', word: 'clearance', ipa: '/ˈklɪrəns/', pos: 'n.', meaning: '清倉、通關、許可', example: 'Customs clearance took longer than expected because of missing forms.', exampleZh: '因缺少文件，海關通關時間比預期更長。', category: '多益核心', toeicLevel: 740, status: 'new' },
+        { id: 'w108', word: 'collateral', ipa: '/kəˈlætərəl/', pos: 'n.', meaning: '擔保品、抵押品', example: 'The business used its warehouse property as collateral for the loan.', exampleZh: '該企業以其倉庫房產作為貸款的抵押品。', category: '多益核心', toeicLevel: 840, status: 'new' },
+        { id: 'w109', word: 'commodity', ipa: '/kəˈmɑːdəti/', pos: 'n.', meaning: '大宗商品、日用品', example: 'Rising commodity prices have squeezed profit margins across manufacturers.', exampleZh: '大宗商品價格上漲壓縮了製造商的利潤空間。', category: '多益核心', toeicLevel: 780, status: 'new' },
+        { id: 'w110', word: 'consignment', ipa: '/kənˈsaɪnmənt/', pos: 'n.', meaning: '託運貨物、寄售', example: 'The latest consignment of spare parts arrived at the port this morning.', exampleZh: '最新一批備用零件託運貨件已於今早抵達港口。', category: '多益核心', toeicLevel: 820, status: 'new' },
+        { id: 'w111', word: 'customs', ipa: '/ˈkʌstəmz/', pos: 'n.', meaning: '海關、關稅', example: 'All international parcels must include a signed customs declaration.', exampleZh: '所有國際包裹都必須附上簽署好的海關申報單。', category: '多益核心', toeicLevel: 680, status: 'new' },
+        { id: 'w112', word: 'depreciation', ipa: '/dɪˌpriːʃiˈeɪʃn/', pos: 'n.', meaning: '折舊、貶值', example: 'The accounting sheet factors in annual equipment depreciation.', exampleZh: '會計報表已將設備的年度折舊納入計算。', category: '多益核心', toeicLevel: 830, status: 'new' },
+        { id: 'w113', word: 'disburse', ipa: '/dɪsˈbɜːrs/', pos: 'v.', meaning: '支付、撥發（款項）', example: 'Grant funds will be disbursed in three installments over the year.', exampleZh: '補助款項將於年度內分三期撥付。', category: '多益核心', toeicLevel: 850, status: 'new' },
+        { id: 'w114', word: 'dividend', ipa: '/ˈdɪvɪdend/', pos: 'n.', meaning: '股利、紅利', example: 'The board declared a quarterly dividend following record earnings.', exampleZh: '創下獲利紀錄後，董事會宣布發放季度股利。', category: '多益核心', toeicLevel: 800, status: 'new' },
+        { id: 'w115', word: 'expenditure', ipa: '/ɪkˈspendɪtʃər/', pos: 'n.', meaning: '支出、花費、開銷', example: 'Capital expenditure on new machinery rose by twelve percent this year.', exampleZh: '今年用於新機台的資本支出成長了百分之十二。', category: '多益核心', toeicLevel: 780, status: 'new' },
+        { id: 'w116', word: 'fiscal', ipa: '/ˈfɪskl/', pos: 'adj.', meaning: '會計的、財政的', example: 'Our fiscal year begins on April 1 and ends on March 31.', exampleZh: '我們的會計年度從四月一日開始，到三月三十一日結束。', category: '多益核心', toeicLevel: 760, status: 'new' },
+        { id: 'w117', word: 'freight', ipa: '/freɪt/', pos: 'n.', meaning: '貨運、運費', example: 'Ocean freight is more economical than air shipping for bulky goods.', exampleZh: '對體積龐大的貨物而言，海運比空運更划算。', category: '多益核心', toeicLevel: 770, status: 'new' },
+        { id: 'w118', word: 'inventory', ipa: '/ˈɪnvəntɔːri/', pos: 'n.', meaning: '存貨、庫存清單', example: 'The store will close early on Sunday to conduct a full inventory count.', exampleZh: '門市週日將提早打烊以進行全面盤點。', category: '多益核心', toeicLevel: 710, status: 'new' },
+        { id: 'w119', word: 'invoice', ipa: '/ˈɪnvɔɪs/', pos: 'n.', meaning: '發票、請款單', example: 'Kindly include the purchase order number on your invoice.', exampleZh: '請在您的請款單上註明採購單編號。', category: '多益核心', toeicLevel: 660, status: 'new' },
+        { id: 'w120', word: 'ledger', ipa: '/ˈledʒər/', pos: 'n.', meaning: '分類帳、帳簿', example: 'Every transaction is automatically recorded in the digital ledger.', exampleZh: '每筆交易都會自動記錄在數位帳簿中。', category: '多益核心', toeicLevel: 830, status: 'new' },
+        { id: 'w121', word: 'liquidation', ipa: '/ˌlɪkwɪˈdeɪʃn/', pos: 'n.', meaning: '清算、變現、清倉', example: 'The retailer held a liquidation sale before closing its downtown branch.', exampleZh: '該零售商在關閉市中心分店前舉辦了清倉拍賣。', category: '多益核心', toeicLevel: 850, status: 'new' },
+        { id: 'w122', word: 'margin', ipa: '/ˈmɑːrdʒɪn/', pos: 'n.', meaning: '利潤率、邊際、餘地', example: 'Automating packaging lines helped boost our operating margin.', exampleZh: '包裝產線自動化幫助提升了我們的營業利潤率。', category: '多益核心', toeicLevel: 750, status: 'new' },
+        { id: 'w123', word: 'merchandise', ipa: '/ˈmɜːrtʃəndaɪz/', pos: 'n.', meaning: '商品、貨物', example: 'Damaged merchandise may be exchanged within fourteen days of purchase.', exampleZh: '受損商品可於購買後十四天內辦理換貨。', category: '多益核心', toeicLevel: 700, status: 'new' },
+        { id: 'w124', word: 'payroll', ipa: '/ˈpeɪroʊl/', pos: 'n.', meaning: '薪資名單、工資總額', example: 'The new software integrates time tracking directly with monthly payroll.', exampleZh: '這套新軟體將出勤紀錄直接與每月薪資系統整合。', category: '多益核心', toeicLevel: 740, status: 'new' },
+        { id: 'w125', word: 'quarterly', ipa: '/ˈkwɔːrtərli/', pos: 'adj.', meaning: '每季的、季度的', example: 'Executives review sales targets during the quarterly performance meeting.', exampleZh: '主管們會在季度績效會議中檢視銷售目標。', category: '多益核心', toeicLevel: 700, status: 'new' },
+        { id: 'w126', word: 'quotation', ipa: '/kwoʊˈteɪʃn/', pos: 'n.', meaning: '報價單、引文', example: 'We requested a formal quotation from three printing vendors.', exampleZh: '我們已向三家印刷廠商索取正式報價單。', category: '多益核心', toeicLevel: 730, status: 'new' },
+        { id: 'w127', word: 'receivable', ipa: '/rɪˈsiːvəbl/', pos: 'adj.', meaning: '應收的（帳款）', example: 'Reducing accounts receivable turnaround improved the firm’s cash flow.', exampleZh: '縮短應收帳款週轉天數改善了公司的現金流。', category: '多益核心', toeicLevel: 830, status: 'new' },
+        { id: 'w128', word: 'remittance', ipa: '/rɪˈmɪtns/', pos: 'n.', meaning: '匯款、付款金額', example: 'Please attach a copy of the bank remittance slip for verification.', exampleZh: '請附上銀行匯款單影本以便核對。', category: '多益核心', toeicLevel: 820, status: 'new' },
+        { id: 'w129', word: 'revenue', ipa: '/ˈrevənuː/', pos: 'n.', meaning: '營收、總收入', example: 'Subscription services now account for half of our annual revenue.', exampleZh: '訂閱服務目前已佔我們年度營收的一半。', category: '多益核心', toeicLevel: 710, status: 'new' },
+        { id: 'w130', word: 'subsidy', ipa: '/ˈsʌbsədi/', pos: 'n.', meaning: '補助金、津貼', example: 'Employees who commute by train receive a monthly transit subsidy.', exampleZh: '搭火車通勤的員工每月可領取交通津貼。', category: '多益核心', toeicLevel: 790, status: 'new' },
+        { id: 'w131', word: 'surcharge', ipa: '/ˈsɜːrtʃɑːrdʒ/', pos: 'n.', meaning: '附加費、額外費用', example: 'Airlines introduced a temporary fuel surcharge during peak travel months.', exampleZh: '航空公司在旅遊旺季推出臨時燃油附加費。', category: '多益核心', toeicLevel: 810, status: 'new' },
+        { id: 'w132', word: 'tariff', ipa: '/ˈtærɪf/', pos: 'n.', meaning: '關稅、資費表', example: 'Changes in import tariffs forced the company to adjust retail pricing.', exampleZh: '進口關稅變動迫使公司調整零售定價。', category: '多益核心', toeicLevel: 800, status: 'new' },
+        { id: 'w133', word: 'wholesaler', ipa: '/ˈhoʊlseɪlər/', pos: 'n.', meaning: '批發商、盤商', example: 'Buying coffee beans directly from a wholesaler lowers our unit cost.', exampleZh: '直接向批發商採購咖啡豆能降低我們的單位成本。', category: '多益核心', toeicLevel: 740, status: 'new' },
+        { id: 'w134', word: 'accountability', ipa: '/əˌkaʊntəˈbɪləti/', pos: 'n.', meaning: '問責制、責任歸屬', example: 'Clear project milestones foster stronger accountability across teams.', exampleZh: '明確的專案里程碑能促進跨團隊的責任歸屬。', category: '商務職場', toeicLevel: 790, status: 'new' },
+        { id: 'w135', word: 'acquisition', ipa: '/ˌækwɪˈzɪʃn/', pos: 'n.', meaning: '收購、併購、取得', example: 'The acquisition of the cloud startup expanded our enterprise client base.', exampleZh: '收購這家雲端新創公司擴大了我們的企業客戶群。', category: '商務職場', toeicLevel: 770, status: 'new' },
+        { id: 'w136', word: 'agenda', ipa: '/əˈdʒendə/', pos: 'n.', meaning: '議程、待辦事項', example: 'Let us stick to the meeting agenda so we can finish on time.', exampleZh: '讓我們照著會議議程走，才能準時結束。', category: '商務職場', toeicLevel: 640, status: 'new' },
+        { id: 'w137', word: 'alleviate', ipa: '/əˈliːvieɪt/', pos: 'v.', meaning: '減輕、緩解（壓力或負擔）', example: 'Hiring two seasonal assistants helped alleviate the team’s workload.', exampleZh: '聘用兩名季節性助理幫助減輕了團隊的工作負擔。', category: '商務職場', toeicLevel: 830, status: 'new' },
+        { id: 'w138', word: 'ambiguous', ipa: '/æmˈbɪɡjuəs/', pos: 'adj.', meaning: '模稜兩可的、含糊不清的', example: 'The client’s feedback was somewhat ambiguous, so we scheduled a follow-up call.', exampleZh: '客戶的回饋有點模糊，因此我們安排了後續通話確認。', category: '商務職場', toeicLevel: 810, status: 'new' },
+        { id: 'w139', word: 'articulate', ipa: '/ɑːrˈtɪkjuleɪt/', pos: 'v.', meaning: '清楚表達、闡明', example: 'Strong leaders can articulate a compelling vision for the organization.', exampleZh: '優秀的領導者能清楚闡述具說服力的組織願景。', category: '商務職場', toeicLevel: 800, status: 'new' },
+        { id: 'w140', word: 'attrition', ipa: '/əˈtrɪʃn/', pos: 'n.', meaning: '人員自然流失、損耗', example: 'Flexible work hours significantly lowered our annual employee attrition rate.', exampleZh: '彈性工時大幅降低了我們的年度員工流失率。', category: '商務職場', toeicLevel: 850, status: 'new' },
+        { id: 'w141', word: 'bottleneck', ipa: '/ˈbɑːtlnek/', pos: 'n.', meaning: '瓶頸、阻礙進度的環節', example: 'Manual invoice approval was the main bottleneck in our payment cycle.', exampleZh: '人工審核發票曾是我們付款週期的主要瓶頸。', category: '商務職場', toeicLevel: 780, status: 'new' },
+        { id: 'w142', word: 'calibrate', ipa: '/ˈkælɪbreɪt/', pos: 'v.', meaning: '校準、調整標準', example: 'Managers meet every quarter to calibrate performance review ratings.', exampleZh: '主管們每季開會以校準績效考核的評分標準。', category: '商務職場', toeicLevel: 840, status: 'new' },
+        { id: 'w143', word: 'catalyst', ipa: '/ˈkætəlɪst/', pos: 'n.', meaning: '催化劑、促成變革的因素', example: 'Remote work proved to be a catalyst for rapid digital transformation.', exampleZh: '遠距辦公成為加速數位轉型的催化劑。', category: '商務職場', toeicLevel: 830, status: 'new' },
+        { id: 'w144', word: 'cohesive', ipa: '/koʊˈhiːsɪv/', pos: 'adj.', meaning: '有凝聚力的、緊密結合的', example: 'The workshop helped turn individual contributors into a cohesive team.', exampleZh: '這場工作坊幫助把單打獨鬥的成員凝聚成一支有向心力的團隊。', category: '商務職場', toeicLevel: 820, status: 'new' },
+        { id: 'w145', word: 'competency', ipa: '/ˈkɑːmpɪtənsi/', pos: 'n.', meaning: '核心能力、勝任力', example: 'Data literacy has become an essential competency for modern marketers.', exampleZh: '數據素養已成為現代行銷人員的核心能力。', category: '商務職場', toeicLevel: 800, status: 'new' },
+        { id: 'w146', word: 'concise', ipa: '/kənˈsaɪs/', pos: 'adj.', meaning: '簡明扼要的', example: 'Please keep your executive summary concise—ideally under one page.', exampleZh: '請將高階主管摘要寫得簡明扼要，最好不超過一頁。', category: '商務職場', toeicLevel: 750, status: 'new' },
+        { id: 'w147', word: 'conducive', ipa: '/kənˈduːsɪv/', pos: 'adj.', meaning: '有助於…的、有利的', example: 'A quiet, well-lit workspace is conducive to deep concentration.', exampleZh: '安靜且採光良好的工作空間有助於深度專注。', category: '商務職場', toeicLevel: 840, status: 'new' },
+        { id: 'w148', word: 'credibility', ipa: '/ˌkredəˈbɪləti/', pos: 'n.', meaning: '公信力、可信度', example: 'Backing your pitch with verified case studies builds immediate credibility.', exampleZh: '用經查證的案例支持提案能立刻建立可信度。', category: '商務職場', toeicLevel: 780, status: 'new' },
+        { id: 'w149', word: 'curtail', ipa: '/kɜːrˈteɪl/', pos: 'v.', meaning: '縮減、限制（支出或規模）', example: 'The company had to curtail nonessential travel expenses this quarter.', exampleZh: '公司本季不得不縮減非必要的差旅開銷。', category: '商務職場', toeicLevel: 850, status: 'new' },
+        { id: 'w150', word: 'deliverable', ipa: '/dɪˈlɪvərəbl/', pos: 'n.', meaning: '專案交付成果、產出項目', example: 'Each phase of the contract lists concrete deliverables and due dates.', exampleZh: '合約的每個階段都列出了具體的交付成果與截止日。', category: '商務職場', toeicLevel: 790, status: 'new' },
+        { id: 'w151', word: 'diversify', ipa: '/daɪˈvɜːrsɪfaɪ/', pos: 'v.', meaning: '使多樣化、分散風險', example: 'We plan to diversify our product line to reach younger consumers.', exampleZh: '我們計畫讓產品線多元化，以觸及更年輕的消費族群。', category: '商務職場', toeicLevel: 760, status: 'new' },
+        { id: 'w152', word: 'endeavor', ipa: '/ɪnˈdevər/', pos: 'n.', meaning: '努力、嘗試、事業', example: 'Expanding into overseas markets is a challenging yet rewarding endeavor.', exampleZh: '拓展海外市場是一項充滿挑戰但回報豐厚的事業。', category: '商務職場', toeicLevel: 810, status: 'new' },
+        { id: 'w153', word: 'escalate', ipa: '/ˈeskəleɪt/', pos: 'v.', meaning: '升級、上報（問題）、加劇', example: 'Unresolved technical tickets are automatically escalated to senior engineers.', exampleZh: '未解決的技術工單會自動上報給資深工程師處理。', category: '商務職場', toeicLevel: 770, status: 'new' },
+        { id: 'w154', word: 'facilitate', ipa: '/fəˈsɪlɪteɪt/', pos: 'v.', meaning: '促進、使便利、主持', example: 'An experienced moderator was invited to facilitate the brainstorming session.', exampleZh: '我們邀請了經驗豐富的主持人來引導這場腦力激盪會議。', category: '商務職場', toeicLevel: 740, status: 'new' },
+        { id: 'w155', word: 'foster', ipa: '/ˈfɔːstər/', pos: 'v.', meaning: '培養、促進（文化或關係）', example: 'Open feedback sessions help foster a culture of continuous learning.', exampleZh: '開放的回饋會議有助於培養持續學習的企業文化。', category: '商務職場', toeicLevel: 780, status: 'new' },
+        { id: 'w156', word: 'hierarchy', ipa: '/ˈhaɪərɑːrki/', pos: 'n.', meaning: '階層制度、組織層級', example: 'The startup prefers a flat structure over a rigid corporate hierarchy.', exampleZh: '這家新創公司偏好扁平化結構，而非僵化的企業階層。', category: '商務職場', toeicLevel: 800, status: 'new' },
+        { id: 'w157', word: 'incentive', ipa: '/ɪnˈsentɪv/', pos: 'n.', meaning: '誘因、獎勵機制', example: 'The sales team receives a quarterly bonus as a performance incentive.', exampleZh: '業務團隊每季可領取獎金作為績效激勵。', category: '商務職場', toeicLevel: 730, status: 'new' },
+        { id: 'w158', word: 'incumbent', ipa: '/ɪnˈkʌmbənt/', pos: 'adj.', meaning: '現任的、義不容辭的', example: 'The incumbent director will mentor her successor during the transition.', exampleZh: '現任總監將在交接期間指導她的接任者。', category: '商務職場', toeicLevel: 870, status: 'new' },
+        { id: 'w159', word: 'initiative', ipa: '/ɪˈnɪʃətɪv/', pos: 'n.', meaning: '主動性、新倡議、專案計畫', example: 'Our green office initiative cut paper consumption in half.', exampleZh: '我們的綠色辦公室計畫將紙張消耗量減少了一半。', category: '商務職場', toeicLevel: 730, status: 'new' },
+        { id: 'w160', word: 'liaise', ipa: '/liˈeɪz/', pos: 'v.', meaning: '聯絡協調、擔任窗口', example: 'You will liaise closely with overseas distributors to coordinate launches.', exampleZh: '您將與海外經銷商密切聯繫，協調新品上市事宜。', category: '商務職場', toeicLevel: 850, status: 'new' },
+        { id: 'w161', word: 'longevity', ipa: '/lɔːnˈdʒevəti/', pos: 'n.', meaning: '長久性、壽命、持久力', example: 'Product durability is the key to our brand’s longevity.', exampleZh: '產品耐用度是我們品牌長盛不衰的關鍵。', category: '商務職場', toeicLevel: 820, status: 'new' },
+        { id: 'w162', word: 'morale', ipa: '/məˈræl/', pos: 'n.', meaning: '士氣、精神狀態', example: 'Recognizing small wins regularly does wonders for team morale.', exampleZh: '定期肯定微小的成果對提振團隊士氣大有幫助。', category: '商務職場', toeicLevel: 760, status: 'new' },
+        { id: 'w163', word: 'onboarding', ipa: '/ˈɑːnbɔːrdɪŋ/', pos: 'n.', meaning: '新人入職引導、導入流程', example: 'A structured onboarding program helps new hires contribute faster.', exampleZh: '有系統的新人引導計畫能幫助新進員工更快上手。', category: '商務職場', toeicLevel: 740, status: 'new' },
+        { id: 'w164', word: 'overhaul', ipa: '/ˈoʊvərhɔːl/', pos: 'n.', meaning: '徹底檢修、全面改革', example: 'The website underwent a complete visual overhaul to improve mobile usability.', exampleZh: '網站進行了全面視覺改版，以提升手機版使用體驗。', category: '商務職場', toeicLevel: 830, status: 'new' },
+        { id: 'w165', word: 'pivotal', ipa: '/ˈpɪvətl/', pos: 'adj.', meaning: '關鍵的、核心的', example: 'Customer research played a pivotal role in shaping our pricing strategy.', exampleZh: '客戶研究在制定定價策略上扮演了關鍵角色。', category: '商務職場', toeicLevel: 820, status: 'new' },
+        { id: 'w166', word: 'proficient', ipa: '/prəˈfɪʃnt/', pos: 'adj.', meaning: '熟練的、精通的', example: 'Candidates should be proficient in spreadsheet modeling and data visualization.', exampleZh: '應徵者應精通試算表建模與資料視覺化。', category: '商務職場', toeicLevel: 750, status: 'new' },
+        { id: 'w167', word: 'redundant', ipa: '/rɪˈdʌndənt/', pos: 'adj.', meaning: '多餘的、重複的、被裁員的', example: 'Consolidating the two tools removed several redundant manual steps.', exampleZh: '整合這兩套工具消除了好幾個多餘的人工作業步驟。', category: '商務職場', toeicLevel: 790, status: 'new' },
+        { id: 'w168', word: 'retention', ipa: '/rɪˈtenʃn/', pos: 'n.', meaning: '留任率、顧客留存', example: 'Improving customer retention is often more cost-effective than acquiring new users.', exampleZh: '提升顧客留存率通常比開發新客戶更具成本效益。', category: '商務職場', toeicLevel: 770, status: 'new' },
+        { id: 'w169', word: 'synergy', ipa: '/ˈsɪnərdʒi/', pos: 'n.', meaning: '綜效、協同效應', example: 'Combining both software platforms created strong operational synergy.', exampleZh: '結合兩套軟體平台創造了強大的營運綜效。', category: '商務職場', toeicLevel: 810, status: 'new' },
+        { id: 'w170', word: 'tenure', ipa: '/ˈtenjər/', pos: 'n.', meaning: '任期、在職年資', example: 'During his ten-year tenure, the company doubled its international offices.', exampleZh: '在他十年的任期內，公司的海外據點增加了一倍。', category: '商務職場', toeicLevel: 830, status: 'new' },
+        { id: 'w171', word: 'viability', ipa: '/ˌvaɪəˈbɪləti/', pos: 'n.', meaning: '可行性、生存能力', example: 'A pilot test will assess the commercial viability of the subscription model.', exampleZh: '試營運測試將評估這套訂閱模式的商業可行性。', category: '商務職場', toeicLevel: 840, status: 'new' },
+        { id: 'w172', word: 'adequate', ipa: '/ˈædɪkwət/', pos: 'adj.', meaning: '充足的、適當的', example: 'Make sure you allow adequate time to transfer between terminals.', exampleZh: '請確保預留充足的時間在航廈間轉乘。', category: '日常會話', toeicLevel: 710, status: 'new' },
+        { id: 'w173', word: 'advocate', ipa: '/ˈædvəkeɪt/', pos: 'v.', meaning: '提倡、擁護、主張', example: 'Many urban planners advocate expanding protected bicycle lanes.', exampleZh: '許多都市規劃師主張擴增受保護的自行車道。', category: '日常會話', toeicLevel: 780, status: 'new' },
+        { id: 'w174', word: 'ambitious', ipa: '/æmˈbɪʃəs/', pos: 'adj.', meaning: '有野心的、宏大的', example: 'Setting realistic milestones makes even ambitious goals achievable.', exampleZh: '設定切合實際的階段目標，能讓再宏大的願景也得以實現。', category: '日常會話', toeicLevel: 680, status: 'new' },
+        { id: 'w175', word: 'aptitude', ipa: '/ˈæptɪtuːd/', pos: 'n.', meaning: '天資、才能、傾向', example: 'She demonstrated a natural aptitude for learning foreign languages.', exampleZh: '她展現出學習外語的天賦。', category: '日常會話', toeicLevel: 820, status: 'new' },
+        { id: 'w176', word: 'candid', ipa: '/ˈkændɪd/', pos: 'adj.', meaning: '坦率的、直言不諱的', example: 'I truly appreciate your candid feedback on my presentation.', exampleZh: '我非常感謝你對我簡報的坦率回饋。', category: '日常會話', toeicLevel: 800, status: 'new' },
+        { id: 'w177', word: 'compatible', ipa: '/kəmˈpætəbl/', pos: 'adj.', meaning: '相容的、合得來的', example: 'Check whether the charger is compatible with your phone model.', exampleZh: '請確認這款充電器是否與你的手機型號相容。', category: '日常會話', toeicLevel: 720, status: 'new' },
+        { id: 'w178', word: 'compelling', ipa: '/kəmˈpelɪŋ/', pos: 'adj.', meaning: '引人入勝的、具說服力的', example: 'The documentary presented a compelling case for ocean conservation.', exampleZh: '這部紀錄片為海洋保育提出了極具說服力的論點。', category: '日常會話', toeicLevel: 790, status: 'new' },
+        { id: 'w179', word: 'complementary', ipa: '/ˌkɑːmplɪˈmentri/', pos: 'adj.', meaning: '互補的、相輔相成的', example: 'The two co-founders bring complementary skills in design and finance.', exampleZh: '兩位共同創辦人在設計與財務上具備互補的專長。', category: '日常會話', toeicLevel: 810, status: 'new' },
+        { id: 'w180', word: 'conventional', ipa: '/kənˈvenʃənl/', pos: 'adj.', meaning: '傳統的、慣例的', example: 'Electric vehicles are steadily replacing conventional gasoline cars.', exampleZh: '電動車正穩步取代傳統燃油車。', category: '日常會話', toeicLevel: 750, status: 'new' },
+        { id: 'w181', word: 'diligent', ipa: '/ˈdɪlɪdʒənt/', pos: 'adj.', meaning: '勤奮的、用功細心的', example: 'Her diligent daily practice paid off with a high exam score.', exampleZh: '她每天勤奮的練習換來了亮眼的考試成績。', category: '日常會話', toeicLevel: 760, status: 'new' },
+        { id: 'w182', word: 'eloquent', ipa: '/ˈeləkwənt/', pos: 'adj.', meaning: '口才流利的、雄辯的', example: 'He delivered an eloquent keynote speech that inspired the audience.', exampleZh: '他發表了一場精彩動人的主題演講，激勵了全場聽眾。', category: '日常會話', toeicLevel: 840, status: 'new' },
+        { id: 'w183', word: 'empirical', ipa: '/ɪmˈpɪrɪkl/', pos: 'adj.', meaning: '實證的、以實驗或觀察為依據的', example: 'The study provides strong empirical evidence supporting sleep hygiene.', exampleZh: '這項研究提供了支持睡眠衛生的有力實證。', category: '日常會話', toeicLevel: 880, status: 'new' },
+        { id: 'w184', word: 'ephemeral', ipa: '/ɪˈfemərəl/', pos: 'adj.', meaning: '短暫的、轉瞬即逝的', example: 'Social media trends are often intense yet ephemeral.', exampleZh: '社群媒體上的流行趨勢往往熱度高卻轉瞬即逝。', category: '日常會話', toeicLevel: 910, status: 'new' },
+        { id: 'w185', word: 'impartial', ipa: '/ɪmˈpɑːrʃl/', pos: 'adj.', meaning: '公正的、不偏不倚的', example: 'A good mediator must remain completely impartial during disputes.', exampleZh: '優秀的調解者在爭執中必須保持完全公正。', category: '日常會話', toeicLevel: 820, status: 'new' },
+        { id: 'w186', word: 'indispensable', ipa: '/ˌɪndɪˈspensəbl/', pos: 'adj.', meaning: '不可或缺的', example: 'Offline maps have become an indispensable tool for solo travelers.', exampleZh: '離線地圖已成為獨旅者不可或缺的工具。', category: '日常會話', toeicLevel: 810, status: 'new' },
+        { id: 'w187', word: 'intricate', ipa: '/ˈɪntrɪkət/', pos: 'adj.', meaning: '錯綜複雜的、精巧細緻的', example: 'The museum displayed intricate wooden carvings from the 18th century.', exampleZh: '博物館展出了十八世紀精巧細緻的木雕作品。', category: '日常會話', toeicLevel: 830, status: 'new' },
+        { id: 'w188', word: 'lucid', ipa: '/ˈluːsɪd/', pos: 'adj.', meaning: '清晰易懂的、頭腦清醒的', example: 'The professor gave a remarkably lucid explanation of quantum computing.', exampleZh: '教授對量子運算給出了非常清晰易懂的解釋。', category: '日常會話', toeicLevel: 890, status: 'new' },
+        { id: 'w189', word: 'nuance', ipa: '/ˈnuːɑːns/', pos: 'n.', meaning: '細微差別、微妙之處', example: 'Reading native novels helps you pick up subtle nuances in word choice.', exampleZh: '閱讀原文小說有助於體會用字遣詞的細微差別。', category: '日常會話', toeicLevel: 850, status: 'new' },
+        { id: 'w190', word: 'plausible', ipa: '/ˈplɔːzəbl/', pos: 'adj.', meaning: '看似合理的、可信的', example: 'Her explanation for the unexpected delay sounded completely plausible.', exampleZh: '她對這起意外延誤的解釋聽起來完全合理。', category: '日常會話', toeicLevel: 810, status: 'new' },
+        { id: 'w191', word: 'prevalent', ipa: '/ˈprevələnt/', pos: 'adj.', meaning: '普遍的、盛行的', example: 'Contactless payment has become prevalent even at small night market stalls.', exampleZh: '感應支付甚至在小型夜市攤位也已相當普遍。', category: '日常會話', toeicLevel: 800, status: 'new' },
+        { id: 'w192', word: 'resilience', ipa: '/rɪˈzɪljəns/', pos: 'n.', meaning: '韌性、抗壓恢復力', example: 'Community resilience shone brightly after the coastal storm.', exampleZh: '沿海風暴過後，社區的強大韌性表露無遺。', category: '日常會話', toeicLevel: 780, status: 'new' },
+        { id: 'w193', word: 'tenacious', ipa: '/təˈneɪʃəs/', pos: 'adj.', meaning: '堅韌不拔的、執著的', example: 'With tenacious focus, the runner finished her first marathon.', exampleZh: '憑藉堅韌的專注力，這位跑者完成了她的初馬。', category: '日常會話', toeicLevel: 870, status: 'new' },
+        { id: 'w194', word: 'amenity', ipa: '/əˈmenəti/', pos: 'n.', meaning: '便利設施、飯店備品（常用複數）', example: 'The boutique hotel offers modern amenities including a rooftop pool.', exampleZh: '這間精品飯店提供現代化設施，包含頂樓泳池。', category: '旅遊探索', toeicLevel: 760, status: 'new' },
+        { id: 'w195', word: 'complimentary', ipa: '/ˌkɑːmplɪˈmentri/', pos: 'adj.', meaning: '免費招待的、贈送的', example: 'Guests enjoy complimentary breakfast and airport shuttle service.', exampleZh: '房客可享用免費早餐與機場接駁服務。', category: '旅遊探索', toeicLevel: 730, status: 'new' },
+        { id: 'w196', word: 'concierge', ipa: '/ˌkɑːnsiˈerʒ/', pos: 'n.', meaning: '飯店禮賓人員、禮賓部', example: 'Ask the hotel concierge for recommendations on hidden local restaurants.', exampleZh: '可以請飯店禮賓部推薦私房在地餐廳。', category: '旅遊探索', toeicLevel: 790, status: 'new' },
+        { id: 'w197', word: 'departure', ipa: '/dɪˈpɑːrtʃər/', pos: 'n.', meaning: '出發、起飛、離境', example: 'Passengers should arrive at the gate forty minutes before departure.', exampleZh: '旅客應於起飛前四十分鐘抵達登機門。', category: '旅遊探索', toeicLevel: 620, status: 'new' },
+        { id: 'w198', word: 'destination', ipa: '/ˌdestɪˈneɪʃn/', pos: 'n.', meaning: '目的地', example: 'Kyoto remains a top autumn destination for foliage viewing.', exampleZh: '京都依然是秋季賞楓的熱門目的地。', category: '旅遊探索', toeicLevel: 600, status: 'new' },
+        { id: 'w199', word: 'embassy', ipa: '/ˈembəsi/', pos: 'n.', meaning: '大使館', example: 'Contact your country’s embassy immediately if your passport is stolen.', exampleZh: '若護照遭竊，請立即聯繫貴國大使館。', category: '旅遊探索', toeicLevel: 710, status: 'new' },
+        { id: 'w200', word: 'heritage', ipa: '/ˈherɪtɪdʒ/', pos: 'n.', meaning: '文化遺產、傳統', example: 'The historic district preserves centuries of architectural heritage.', exampleZh: '這處歷史街區保存了數百年的建築文化遺產。', category: '旅遊探索', toeicLevel: 740, status: 'new' },
+        { id: 'w201', word: 'immerse', ipa: '/ɪˈmɜːrs/', pos: 'v.', meaning: '沉浸於、專心投入', example: 'Living with a host family lets you immerse yourself in local culture.', exampleZh: '住在寄宿家庭能讓你深度沉浸於當地文化中。', category: '旅遊探索', toeicLevel: 780, status: 'new' },
+        { id: 'w202', word: 'layover', ipa: '/ˈleɪoʊvər/', pos: 'n.', meaning: '轉機停留時間', example: 'We had a four-hour layover in Singapore before our flight to Zurich.', exampleZh: '飛往蘇黎世前，我們在新加坡轉機停留了四小時。', category: '旅遊探索', toeicLevel: 750, status: 'new' },
+        { id: 'w203', word: 'panoramic', ipa: '/ˌpænəˈræmɪk/', pos: 'adj.', meaning: '全景的、一覽無遺的', example: 'The observation deck offers panoramic views of the entire harbor.', exampleZh: '觀景台提供整個港口一覽無遺的全景視野。', category: '旅遊探索', toeicLevel: 770, status: 'new' },
+        { id: 'w204', word: 'quarantine', ipa: '/ˈkwɔːrəntiːn/', pos: 'n.', meaning: '檢疫、隔離', example: 'Agricultural quarantine rules prohibit bringing fresh fruit across borders.', exampleZh: '農業檢疫規定禁止攜帶新鮮水果入境。', category: '旅遊探索', toeicLevel: 760, status: 'new' },
+        { id: 'w205', word: 'renovate', ipa: '/ˈrenəveɪt/', pos: 'v.', meaning: '翻修、整修', example: 'The historic train station was recently renovated to add shopping galleries.', exampleZh: '這座歷史火車站近期經過翻修，新增了購物長廊。', category: '旅遊探索', toeicLevel: 730, status: 'new' },
+        { id: 'w206', word: 'scenic', ipa: '/ˈsiːnɪk/', pos: 'adj.', meaning: '風景優美的', example: 'We took the scenic coastal railway instead of the expressway.', exampleZh: '我們選擇搭乘風景優美的海岸鐵路，而非走高速公路。', category: '旅遊探索', toeicLevel: 690, status: 'new' },
+        { id: 'w207', word: 'secluded', ipa: '/sɪˈkluːdɪd/', pos: 'adj.', meaning: '僻靜的、隱密的', example: 'The trail leads to a secluded waterfall far from the tourist crowds.', exampleZh: '這條步道通往一處遠離觀光人潮的僻靜瀑布。', category: '旅遊探索', toeicLevel: 820, status: 'new' },
+        { id: 'w208', word: 'tranquil', ipa: '/ˈtræŋkwɪl/', pos: 'adj.', meaning: '寧靜的、平靜的', example: 'Early morning is the best time to enjoy the tranquil temple gardens.', exampleZh: '清晨是欣賞這座寧靜寺廟庭園的最佳時段。', category: '旅遊探索', toeicLevel: 800, status: 'new' },
+        { id: 'w209', word: 'voucher', ipa: '/ˈvaʊtʃər/', pos: 'n.', meaning: '兌換券、代金券、憑證', example: 'Present your digital voucher at the ticket booth to collect your pass.', exampleZh: '在售票亭出示電子憑證即可領取周遊券。', category: '旅遊探索', toeicLevel: 720, status: 'new' }
+      ];
+
+      // Auto-replenishment reserve bank (50 unique words loaded automatically when New Words hit 0)
+      const RESERVE_WORDS_BANK = [
+        { id: 'res_1', word: 'abstain', ipa: '/əbˈsteɪn/', pos: 'v.', meaning: '棄權、戒除', example: 'Two committee members chose to abstain from the final vote.', exampleZh: '兩名委員會成員選擇在最終表決中棄權。', category: '多益核心', toeicLevel: 820, status: 'new' },
+        { id: 'res_2', word: 'accolade', ipa: '/ˈækəleɪd/', pos: 'n.', meaning: '讚譽、獎項、榮譽', example: 'The design studio earned an international accolade for sustainable packaging.', exampleZh: '這間設計工作室因永續包裝獲得國際榮譽肯定。', category: '商務職場', toeicLevel: 840, status: 'new' },
+        { id: 'res_3', word: 'acumen', ipa: '/əˈkjuːmən/', pos: 'n.', meaning: '敏銳度、商業頭腦', example: 'Her sharp financial acumen helped steer the company through recession.', exampleZh: '她敏銳的財務洞察力幫助公司度過經濟衰退。', category: '商務職場', toeicLevel: 850, status: 'new' },
+        { id: 'res_4', word: 'adversity', ipa: '/ədˈvɜːrsəti/', pos: 'n.', meaning: '逆境、困境', example: 'Strong teams stay united even in times of market adversity.', exampleZh: '堅強的團隊即使在市場逆境中也能保持團結。', category: '日常會話', toeicLevel: 810, status: 'new' },
+        { id: 'res_5', word: 'affiliate', ipa: '/əˈfɪliət/', pos: 'n.', meaning: '附屬機構、合作夥伴', example: 'Customers can redeem loyalty points at any regional affiliate store.', exampleZh: '顧客可在任何區域合作門市兌換會員點數。', category: '多益核心', toeicLevel: 760, status: 'new' },
+        { id: 'res_6', word: 'aggregate', ipa: '/ˈæɡrɪɡət/', pos: 'n.', meaning: '總計、合計數', example: 'Aggregate online orders surpassed two million units last quarter.', exampleZh: '上季線上訂單總計突破兩百萬筆。', category: '多益核心', toeicLevel: 830, status: 'new' },
+        { id: 'res_7', word: 'ameliorate', ipa: '/əˈmiːliəreɪt/', pos: 'v.', meaning: '改善、減輕（不良狀況）', example: 'Upgrading warehouse lighting helped ameliorate worker fatigue.', exampleZh: '升級倉庫照明設備有助於改善員工的視覺疲勞。', category: '商務職場', toeicLevel: 880, status: 'new' },
+        { id: 'res_8', word: 'annex', ipa: '/ˈæneks/', pos: 'n.', meaning: '附屬建築、文件附錄', example: 'The training center is located in the newly built east annex.', exampleZh: '培訓中心位於新建的東側附館內。', category: '多益核心', toeicLevel: 780, status: 'new' },
+        { id: 'res_9', word: 'apportion', ipa: '/əˈpɔːrʃn/', pos: 'v.', meaning: '按比例分配、分攤', example: 'Shared utility costs are apportioned according to each tenant’s floor area.', exampleZh: '公共水電費會依各租戶的坪數比例分攤。', category: '多益核心', toeicLevel: 850, status: 'new' },
+        { id: 'res_10', word: 'ascertain', ipa: '/ˌæsərˈteɪn/', pos: 'v.', meaning: '查明、確定、弄清楚', example: 'Engineers ran diagnostics to ascertain the root cause of the outage.', exampleZh: '工程師執行診斷以查明系統中斷的根本原因。', category: '多益核心', toeicLevel: 830, status: 'new' },
+        { id: 'res_11', word: 'assimilate', ipa: '/əˈsɪməleɪt/', pos: 'v.', meaning: '吸收（知識）、融入', example: 'New analysts need time to assimilate our internal reporting framework.', exampleZh: '新進分析師需要時間吸收我們的內部報表架構。', category: '商務職場', toeicLevel: 820, status: 'new' },
+        { id: 'res_12', word: 'attest', ipa: '/əˈtest/', pos: 'v.', meaning: '證明、證實', example: 'Longtime subscribers can attest to the reliability of our platform.', exampleZh: '資深訂戶都能證明我們平台的穩定可靠。', category: '多益核心', toeicLevel: 840, status: 'new' },
+        { id: 'res_13', word: 'augment', ipa: '/ɔːɡˈment/', pos: 'v.', meaning: '增加、擴充、強化', example: 'The firm hired freelance illustrators to augment its creative department.', exampleZh: '公司聘請自由插畫家來強化創意部門的戰力。', category: '商務職場', toeicLevel: 830, status: 'new' },
+        { id: 'res_14', word: 'auspicious', ipa: '/ɔːˈspɪʃəs/', pos: 'adj.', meaning: '吉利的、有好兆頭的', example: 'Record pre-orders marked an auspicious start to the product launch.', exampleZh: '創紀錄的預購量為新品上市帶來了好彩頭。', category: '日常會話', toeicLevel: 870, status: 'new' },
+        { id: 'res_15', word: 'beneficiary', ipa: '/ˌbenɪˈfɪʃeri/', pos: 'n.', meaning: '受益人、受惠者', example: 'Small local farms are the primary beneficiaries of this trade grant.', exampleZh: '當地小型農場是這項貿易補助的主要受惠者。', category: '多益核心', toeicLevel: 810, status: 'new' },
+        { id: 'res_16', word: 'bolster', ipa: '/ˈboʊlstər/', pos: 'v.', meaning: '加強、支撐、提振', example: 'Positive earnings reports helped bolster investor confidence.', exampleZh: '亮眼的財報數據提振了投資人的信心。', category: '商務職場', toeicLevel: 820, status: 'new' },
+        { id: 'res_17', word: 'bylaw', ipa: '/ˈbaɪlɔː/', pos: 'n.', meaning: '公司章程、細則', example: 'Any change to board voting rules requires amending the corporate bylaws.', exampleZh: '任何董事會表決規則的修改都須修訂公司章程。', category: '多益核心', toeicLevel: 840, status: 'new' },
+        { id: 'res_18', word: 'cede', ipa: '/siːd/', pos: 'v.', meaning: '讓出、放棄（市佔或權利）', example: 'Delayed updates caused the brand to cede market share to rivals.', exampleZh: '更新延遲導致該品牌將市佔率拱手讓給競爭對手。', category: '商務職場', toeicLevel: 860, status: 'new' },
+        { id: 'res_19', word: 'circumvent', ipa: '/ˌsɜːrkəmˈvent/', pos: 'v.', meaning: '規避、繞過（限制或問題）', example: 'No department may circumvent standard procurement approval steps.', exampleZh: '任何部門都不得繞過標準的採購核准流程。', category: '多益核心', toeicLevel: 840, status: 'new' },
+        { id: 'res_20', word: 'coalesce', ipa: '/ˌkoʊəˈles/', pos: 'v.', meaning: '聯合、凝聚成一體', example: 'Several regional workshops coalesced into a unified trade association.', exampleZh: '數家區域工坊合併組成了統一的貿易協會。', category: '商務職場', toeicLevel: 880, status: 'new' },
+        { id: 'res_21', word: 'commensurate', ipa: '/kəˈmenʃərət/', pos: 'adj.', meaning: '相稱的、相當的', example: 'Starting salary will be commensurate with relevant industry experience.', exampleZh: '起薪將依相關產業經驗核定。', category: '多益核心', toeicLevel: 850, status: 'new' },
+        { id: 'res_22', word: 'concur', ipa: '/kənˈkɜːr/', pos: 'v.', meaning: '同意、意見一致', example: 'Both legal advisors concur that the revised wording reduces risk.', exampleZh: '兩位法律顧問一致認為修訂後的措辭能降低風險。', category: '多益核心', toeicLevel: 820, status: 'new' },
+        { id: 'res_23', word: 'confer', ipa: '/kənˈfɜːr/', pos: 'v.', meaning: '商議、授予（榮譽或頭銜）', example: 'I will confer with the finance lead before confirming the discount.', exampleZh: '在確認折扣前，我會先與財務主管商議。', category: '商務職場', toeicLevel: 800, status: 'new' },
+        { id: 'res_24', word: 'conjecture', ipa: '/kənˈdʒektʃər/', pos: 'n.', meaning: '推測、臆測', example: 'Our quarterly forecast relies on hard sales data rather than conjecture.', exampleZh: '我們的季度預測依據實際銷售數據，而非臆測。', category: '日常會話', toeicLevel: 860, status: 'new' },
+        { id: 'res_25', word: 'consortium', ipa: '/kənˈsɔːrʃiəm/', pos: 'n.', meaning: '財團、企業聯盟', example: 'A consortium of green-tech firms funded the solar grid project.', exampleZh: '一個綠能企業聯盟出資推動了這項太陽能電網計畫。', category: '商務職場', toeicLevel: 850, status: 'new' },
+        { id: 'res_26', word: 'contend', ipa: '/kənˈtend/', pos: 'v.', meaning: '主張、競爭、應付', example: 'Retailers must contend with both rising rents and shifting habits.', exampleZh: '零售商必須同時應對租金上漲與消費習慣改變。', category: '商務職場', toeicLevel: 790, status: 'new' },
+        { id: 'res_27', word: 'culminate', ipa: '/ˈkʌlmɪneɪt/', pos: 'v.', meaning: '達到高潮、以…告終', example: 'Six months of preparation will culminate in tomorrow’s keynote expo.', exampleZh: '六個月的籌備將在明天的主題博覽會達到高潮。', category: '日常會話', toeicLevel: 820, status: 'new' },
+        { id: 'res_28', word: 'deference', ipa: '/ˈdefərəns/', pos: 'n.', meaning: '尊重、順從', example: 'Out of deference to local customs, the ceremony began with a blessing.', exampleZh: '出於對當地習俗的尊重，典禮以祈福儀式揭開序幕。', category: '旅遊探索', toeicLevel: 850, status: 'new' },
+        { id: 'res_29', word: 'delineate', ipa: '/dɪˈlɪnieɪt/', pos: 'v.', meaning: '清楚界定、描繪', example: 'The handbook clearly delineates the responsibilities of each role.', exampleZh: '員工手冊清楚界定了每個職位的職責範圍。', category: '商務職場', toeicLevel: 850, status: 'new' },
+        { id: 'res_30', word: 'deplete', ipa: '/dɪˈpliːt/', pos: 'v.', meaning: '耗盡、使枯竭', example: 'Unexpected flash sales quickly depleted our seasonal warehouse stock.', exampleZh: '突如其來的快閃特賣迅速耗盡了我們的季節庫存。', category: '多益核心', toeicLevel: 790, status: 'new' },
+        { id: 'res_31', word: 'deter', ipa: '/dɪˈtɜːr/', pos: 'v.', meaning: '阻止、威懾、使打消念頭', example: 'High shipping fees often deter international shoppers at checkout.', exampleZh: '高額運費常在結帳時讓海外買家打消購買念頭。', category: '商務職場', toeicLevel: 780, status: 'new' },
+        { id: 'res_32', word: 'disseminate', ipa: '/dɪˈsemɪneɪt/', pos: 'v.', meaning: '散播、發布（資訊）', example: 'Internal newsletters help disseminate policy updates across branches.', exampleZh: '內部電子報有助於將政策更新傳達至各分公司。', category: '多益核心', toeicLevel: 840, status: 'new' },
+        { id: 'res_33', word: 'encumber', ipa: '/ɪnˈkʌmbər/', pos: 'v.', meaning: '妨礙、拖累、使負擔', example: 'Excessive paperwork can encumber agile product development.', exampleZh: '繁瑣的文書作業可能會拖累敏捷產品開發的腳步。', category: '商務職場', toeicLevel: 870, status: 'new' },
+        { id: 'res_34', word: 'endow', ipa: '/ɪnˈdaʊ/', pos: 'v.', meaning: '捐贈、賦予', example: 'The alumni foundation endowed a scholarship for engineering students.', exampleZh: '校友基金會捐資設立了工程系獎學金。', category: '日常會話', toeicLevel: 840, status: 'new' },
+        { id: 'res_35', word: 'envisage', ipa: '/ɪnˈvɪzɪdʒ/', pos: 'v.', meaning: '設想、展望', example: 'Architects envisage a pedestrian-friendly plaza connecting both stations.', exampleZh: '建築師設想打造一座連接兩座車站的行人友善廣場。', category: '旅遊探索', toeicLevel: 830, status: 'new' },
+        { id: 'res_36', word: 'equitable', ipa: '/ˈekwɪtəbl/', pos: 'adj.', meaning: '公平合理的、公正的', example: 'We aim to establish an equitable revenue-sharing model with creators.', exampleZh: '我們致力於與創作者建立公平合理的分潤模式。', category: '商務職場', toeicLevel: 830, status: 'new' },
+        { id: 'res_37', word: 'extrapolate', ipa: '/ɪkˈstræpəleɪt/', pos: 'v.', meaning: '推斷、外推估算', example: 'Analysts can extrapolate annual demand from first-quarter order trends.', exampleZh: '分析師可從第一季訂單趨勢推估全年需求。', category: '商務職場', toeicLevel: 860, status: 'new' },
+        { id: 'res_38', word: 'forthcoming', ipa: '/ˌfɔːrθˈkʌmɪŋ/', pos: 'adj.', meaning: '即將來臨的、樂於提供資訊的', example: 'Registration details for the forthcoming trade summit will be emailed soon.', exampleZh: '即將舉行的貿易高峰會報名細節將於近期寄出。', category: '多益核心', toeicLevel: 770, status: 'new' },
+        { id: 'res_39', word: 'frugal', ipa: '/ˈfruːɡl/', pos: 'adj.', meaning: '節儉的、精打細算的', example: 'Staying frugal during the early years helped the startup stay debt-free.', exampleZh: '創業初期保持節儉讓這家新創公司維持零負債。', category: '日常會話', toeicLevel: 810, status: 'new' },
+        { id: 'res_40', word: 'galvanize', ipa: '/ˈɡælvənaɪz/', pos: 'v.', meaning: '激勵、促使採取行動', example: 'The keynote speech galvanized employees around our sustainability target.', exampleZh: '這場演講激勵全體員工齊心投入永續目標。', category: '商務職場', toeicLevel: 860, status: 'new' },
+        { id: 'res_41', word: 'hamper', ipa: '/ˈhæmpər/', pos: 'v.', meaning: '妨礙、阻礙', example: 'Heavy monsoon rain may hamper outdoor construction schedules this week.', exampleZh: '豪雨可能會阻礙本週的戶外施工進度。', category: '多益核心', toeicLevel: 790, status: 'new' },
+        { id: 'res_42', word: 'imminent', ipa: '/ˈɪmɪnənt/', pos: 'adj.', meaning: '即將發生的、迫在眉睫的', example: 'Weather alerts warned travelers of an imminent typhoon landing.', exampleZh: '氣象警報提醒旅客颱風即將登陸。', category: '旅遊探索', toeicLevel: 800, status: 'new' },
+        { id: 'res_43', word: 'imperative', ipa: '/ɪmˈperətɪv/', pos: 'adj.', meaning: '極其重要的、勢在必行的', example: 'Backing up customer databases before migration is absolutely imperative.', exampleZh: '在系統遷移前備份客戶資料庫是勢在必行的。', category: '商務職場', toeicLevel: 820, status: 'new' },
+        { id: 'res_44', word: 'inadvertent', ipa: '/ˌɪnədˈvɜːrtnt/', pos: 'adj.', meaning: '無意的、疏忽的', example: 'We apologize for the inadvertent billing error on your March statement.', exampleZh: '對於您三月份帳單上無意造成的計費錯誤，我們深感抱歉。', category: '多益核心', toeicLevel: 830, status: 'new' },
+        { id: 'res_45', word: 'inception', ipa: '/ɪnˈsepʃn/', pos: 'n.', meaning: '開端、創立初期', example: 'Since its inception in 2018, the studio has shipped forty mobile titles.', exampleZh: '自 2018 年創立以來，該工作室已推出四十款手遊。', category: '商務職場', toeicLevel: 820, status: 'new' },
+        { id: 'res_46', word: 'manifest', ipa: '/ˈmænɪfest/', pos: 'v.', meaning: '顯現、表明；n. 貨運艙單', example: 'Check the cargo manifest carefully before unloading the container.', exampleZh: '卸下貨櫃前請仔細核對貨運艙單。', category: '多益核心', toeicLevel: 830, status: 'new' },
+        { id: 'res_47', word: 'nominal', ipa: '/ˈnɑːmɪnl/', pos: 'adj.', meaning: '象徵性的、極微小的、名義上的', example: 'Museum members can borrow audio guides for a nominal fee.', exampleZh: '博物館會員只需支付象徵性費用即可租借語音導覽。', category: '旅遊探索', toeicLevel: 810, status: 'new' },
+        { id: 'res_48', word: 'paramount', ipa: '/ˈpærəmaʊnt/', pos: 'adj.', meaning: '至關重要的、首要的', example: 'Passenger safety remains of paramount importance across all routes.', exampleZh: '在所有航線上，乘客安全始終是最優先的考量。', category: '多益核心', toeicLevel: 820, status: 'new' },
+        { id: 'res_49', word: 'perpetuate', ipa: '/pərˈpetʃueɪt/', pos: 'v.', meaning: '使延續、使長期存在', example: 'Outdated training manuals only perpetuate inefficient workflows.', exampleZh: '過時的訓練手冊只會讓低效率的工作流程持續下去。', category: '商務職場', toeicLevel: 850, status: 'new' },
+        { id: 'res_50', word: 'preclude', ipa: '/prɪˈkluːd/', pos: 'v.', meaning: '排除、阻止、使不可能', example: 'Tight budget caps do not preclude delivering a polished user experience.', exampleZh: '緊縮的預算上限並不代表無法打造精緻的使用體驗。', category: '商務職場', toeicLevel: 850, status: 'new' }
       ];
 
       // App State
@@ -983,6 +1380,18 @@
         dailyGoal: 5,
         todayCount: 0,
         todayDate: new Date().toISOString().slice(0, 10),
+        dailyMissionDate: '',
+        dailyMissionIds: [],
+        dailyMissionMeta: {},
+        dailyMissionDoneIds: [],
+        dmCustomRatio: false,
+        dmRatioNew: 2,
+        dmRatioWrong: 3,
+        dmRatioMastered: 0,
+        newWordsLearnedCount: 0,
+        dmQuizIndex: 0,
+        dmQuizChecked: false,
+        dmQuizHintLevel: 0,
         currentToeic: 700,
         targetToeic: 850,
         levelFilterEnabled: true,
@@ -1009,7 +1418,9 @@
         readerSecIndex: 0,
         readerFontSize: 17,
         readerCurrentLookup: null,
-        readerSelectedText: ''
+        readerSelectedText: '',
+        readerAnchorEl: null,
+        readerAnchorRect: null
       };
 
       let confirmCallback = null;
@@ -1041,7 +1452,9 @@
                 const def = defaultMap.get(w.id);
                 return {
                   ...w,
-                  toeicLevel: Number(w.toeicLevel) || (def ? def.toeicLevel : 750)
+                  toeicLevel: Number(w.toeicLevel) || (def ? def.toeicLevel : 750),
+                  correctStreak: Number(w.correctStreak) || (w.status === 'mastered' ? 3 : 0),
+                  fromReader: Boolean(w.fromReader || w.category === '閱讀生字')
                 };
               });
               DEFAULT_WORDS.forEach((dw) => {
@@ -1061,12 +1474,32 @@
             } else {
               state.todayCount = 0;
             }
+            if (typeof parsed.dailyGoal === 'number') state.dailyGoal = Math.max(5, Math.min(50, parsed.dailyGoal));
+            if (typeof parsed.dmCustomRatio === 'boolean') state.dmCustomRatio = parsed.dmCustomRatio;
+            if (typeof parsed.dmRatioNew === 'number') state.dmRatioNew = parsed.dmRatioNew;
+            if (typeof parsed.dmRatioWrong === 'number') state.dmRatioWrong = parsed.dmRatioWrong;
+            if (typeof parsed.dmRatioMastered === 'number') state.dmRatioMastered = parsed.dmRatioMastered;
+            if (typeof parsed.newWordsLearnedCount === 'number') {
+              state.newWordsLearnedCount = parsed.newWordsLearnedCount;
+            } else {
+              state.newWordsLearnedCount = state.words.filter((w) => w.status !== 'new').length;
+            }
+            if (parsed.dailyMissionDate === today && Array.isArray(parsed.dailyMissionIds)) {
+              state.dailyMissionDate = today;
+              state.dailyMissionIds = parsed.dailyMissionIds.filter((id) => state.words.some((w) => w.id === id));
+              state.dailyMissionMeta = parsed.dailyMissionMeta && typeof parsed.dailyMissionMeta === 'object' ? parsed.dailyMissionMeta : {};
+              state.dailyMissionDoneIds = Array.isArray(parsed.dailyMissionDoneIds)
+                ? parsed.dailyMissionDoneIds.filter((id) => state.dailyMissionIds.includes(id))
+                : [];
+            }
             state.todayDate = today;
+            ensureDailyMission(false);
             return;
           }
         } catch (_) {}
         state.words = JSON.parse(JSON.stringify(DEFAULT_WORDS));
         state.todayDate = today;
+        ensureDailyMission(false);
       }
 
       function saveState() {
@@ -1081,7 +1514,16 @@
               levelFilterEnabled: state.levelFilterEnabled,
               dailyGoal: state.dailyGoal,
               todayCount: state.todayCount,
-              todayDate: state.todayDate
+              todayDate: state.todayDate,
+              dailyMissionDate: state.dailyMissionDate,
+              dailyMissionIds: state.dailyMissionIds,
+              dailyMissionMeta: state.dailyMissionMeta,
+              dailyMissionDoneIds: state.dailyMissionDoneIds,
+              dmCustomRatio: state.dmCustomRatio,
+              dmRatioNew: state.dmRatioNew,
+              dmRatioWrong: state.dmRatioWrong,
+              dmRatioMastered: state.dmRatioMastered,
+              newWordsLearnedCount: state.newWordsLearnedCount
             })
           );
         } catch (_) {}
@@ -1206,19 +1648,405 @@
         return state.words.find((w) => w.id === id) || null;
       }
 
-      function incrementDailyGoal() {
-        state.todayCount += 1;
+      function getEffectiveRatios() {
+        if (state.dmCustomRatio) {
+          return {
+            rNew: Math.max(0, Number(state.dmRatioNew) || 0),
+            rWrong: Math.max(0, Number(state.dmRatioWrong) || 0),
+            rMastered: Math.max(0, Number(state.dmRatioMastered) || 0)
+          };
+        }
+        // Auto-phase rule: > 50 new words practiced -> 2:2:1; otherwise 2:3:0
+        if (state.newWordsLearnedCount > 50) {
+          return { rNew: 2, rWrong: 2, rMastered: 1 };
+        }
+        return { rNew: 2, rWrong: 3, rMastered: 0 };
+      }
+
+      function computeBucketCounts(total, rNew, rWrong, rMastered) {
+        const sum = rNew + rWrong + rMastered;
+        if (sum <= 0) return { nNew: total, nWrong: 0, nMastered: 0 };
+        const raw = [
+          { key: 'nNew', val: (total * rNew) / sum },
+          { key: 'nWrong', val: (total * rWrong) / sum },
+          { key: 'nMastered', val: (total * rMastered) / sum }
+        ];
+        const res = { nNew: Math.floor(raw[0].val), nWrong: Math.floor(raw[1].val), nMastered: Math.floor(raw[2].val) };
+        let rem = total - (res.nNew + res.nWrong + res.nMastered);
+        raw.sort((a, b) => (b.val - Math.floor(b.val)) - (a.val - Math.floor(a.val)));
+        let i = 0;
+        while (rem > 0) {
+          res[raw[i % 3].key] += 1;
+          rem -= 1;
+          i += 1;
+        }
+        return res;
+      }
+
+      function checkAndReplenishNewWords(silent) {
+        const scoped = getScopedWords();
+        const scopedNewCount = scoped.filter((w) => w.status === 'new').length;
+        const totalNewCount = state.words.filter((w) => w.status === 'new').length;
+        if (scopedNewCount > 0 && totalNewCount > 0) return false;
+
+        // Try pulling up to 50 fresh words from RESERVE_WORDS_BANK first
+        const existingLower = new Set(state.words.map((w) => w.word.toLowerCase()));
+        const freshFromReserve = RESERVE_WORDS_BANK.filter((rw) => !existingLower.has(rw.word.toLowerCase()));
+        let added = 0;
+
+        if (freshFromReserve.length > 0) {
+          const batch = freshFromReserve.slice(0, 50);
+          batch.forEach((rw) => {
+            state.words.push({
+              ...rw,
+              id: 'rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              // Ensure replenished words fit inside user's active target range if filter is on
+              toeicLevel: state.levelFilterEnabled
+                ? Math.max(state.currentToeic, Math.min(state.targetToeic, rw.toeicLevel))
+                : rw.toeicLevel,
+              status: 'new',
+              correctStreak: 0
+            });
+            added += 1;
+          });
+        }
+
+        // If reserve bank is already exhausted and we still need up to 50 words, cycle mastered words into a fresh round
+        if (added < 50) {
+          const need = 50 - added;
+          const masteredPool = shuffleArray(state.words.filter((w) => w.status === 'mastered'));
+          masteredPool.slice(0, need).forEach((w) => {
+            w.status = 'new';
+            w.correctStreak = 0;
+            added += 1;
+          });
+        }
+
+        if (added > 0) {
+          saveState();
+          if (!silent) {
+            showToast(`✨ 新單字庫已歸零，系統已自動為你補充 ${added} 個新單字！`);
+          }
+          return true;
+        }
+        return false;
+      }
+
+      function ensureDailyMission(forceNew) {
+        checkAndReplenishNewWords(false);
+        const today = new Date().toISOString().slice(0, 10);
+        const goal = Math.max(5, Math.min(50, Number(state.dailyGoal) || 5));
+        if (!forceNew && state.dailyMissionDate === today && state.dailyMissionIds.length > 0) {
+          return;
+        }
+
+        const scoped = getScopedWords();
+        // Always include reader-saved words in the candidate pool regardless of TOEIC range
+        const readerWords = state.words.filter((w) => w.fromReader && w.status !== 'mastered');
+        const poolMap = new Map();
+        scoped.forEach((w) => poolMap.set(w.id, w));
+        readerWords.forEach((w) => poolMap.set(w.id, w));
+        let pool = Array.from(poolMap.values());
+        if (pool.length < goal) pool = state.words.slice();
+
+        const { rNew, rWrong, rMastered } = getEffectiveRatios();
+        const { nNew, nWrong, nMastered } = computeBucketCounts(goal, rNew, rWrong, rMastered);
+
+        const pickedIds = [];
+        const pickedSet = new Set();
+        const meta = {};
+
+        const addFrom = (list, limit, bucketLabel) => {
+          let count = 0;
+          for (const w of list) {
+            if (count >= limit || pickedIds.length >= goal) break;
+            if (pickedSet.has(w.id)) continue;
+            pickedSet.add(w.id);
+            pickedIds.push(w.id);
+            meta[w.id] = w.fromReader ? 'reader' : bucketLabel;
+            count += 1;
+          }
+        };
+
+        // 1. Prioritize reader-saved unmastered words first inside the wrong/new quotas so they definitely appear!
+        const readerLearning = shuffleArray(pool.filter((w) => w.fromReader && w.status === 'learning'));
+        const otherLearning = shuffleArray(pool.filter((w) => !w.fromReader && w.status === 'learning'));
+        const learningCandidates = [...readerLearning, ...otherLearning];
+
+        const readerNew = shuffleArray(pool.filter((w) => w.fromReader && w.status === 'new'));
+        const otherNew = shuffleArray(pool.filter((w) => !w.fromReader && w.status === 'new'));
+        const newCandidates = [...readerNew, ...otherNew];
+
+        const masteredCandidates = shuffleArray(pool.filter((w) => w.status === 'mastered'));
+
+        addFrom(learningCandidates, nWrong, 'wrong');
+        addFrom(newCandidates, nNew, 'new');
+        addFrom(masteredCandidates, nMastered, 'mastered');
+
+        // Fill any remaining slots if a bucket had fewer words than requested (e.g. Day 1 with 0 wrong words)
+        if (pickedIds.length < goal) {
+          addFrom(newCandidates, goal - pickedIds.length, 'new');
+        }
+        if (pickedIds.length < goal) {
+          addFrom(learningCandidates, goal - pickedIds.length, 'wrong');
+        }
+        if (pickedIds.length < goal) {
+          addFrom(masteredCandidates, goal - pickedIds.length, 'mastered');
+        }
+
+        const shuffledIds = shuffleArray(pickedIds);
+        state.dailyMissionDate = today;
+        state.dailyMissionIds = shuffledIds;
+        state.dailyMissionMeta = meta;
+        state.dailyMissionDoneIds = [];
+        state.dmQuizIndex = 0;
+        state.dmQuizChecked = false;
+        saveState();
+      }
+
+      function applySrsOutcome(w, isCorrect) {
+        if (!w) return '';
+        const prevStatus = w.status;
+        if (prevStatus === 'new') {
+          state.newWordsLearnedCount += 1;
+        }
+        if (isCorrect) {
+          if (prevStatus === 'new') {
+            w.status = 'mastered';
+            w.correctStreak = 3;
+            return '新單字一次拼對！已歸類為「熟練單字」（暫時隱藏於單字庫）';
+          } else if (prevStatus === 'learning') {
+            w.correctStreak = (Number(w.correctStreak) || 0) + 1;
+            if (w.correctStreak >= 3) {
+              w.status = 'mastered';
+              return '🎉 錯誤單字連續背對 3 次！已升級為「熟練單字」';
+            }
+            return `錯誤單字連續背對 ${w.correctStreak} / 3 次（滿 3 次升級為熟練單字）`;
+          } else {
+            w.correctStreak = Math.max(3, (Number(w.correctStreak) || 3) + 1);
+            return '熟練單字複習成功！繼續保持';
+          }
+        } else {
+          w.correctStreak = 0;
+          if (prevStatus === 'mastered') {
+            w.status = 'learning';
+            return '熟練單字拼錯，已重新歸類到「錯誤單字」（需連續背對 3 次恢復熟練）';
+          }
+          w.status = 'learning';
+          return '已記錄到「錯誤單字」，未來每日任務會安排重複複習';
+        }
+      }
+
+      function markDailyMissionWordDone(wordId) {
+        if (!wordId) return;
+        const wasComplete = state.dailyMissionDoneIds.length >= state.dailyMissionIds.length && state.dailyMissionIds.length > 0;
+        if (state.dailyMissionIds.includes(wordId) && !state.dailyMissionDoneIds.includes(wordId)) {
+          state.dailyMissionDoneIds.push(wordId);
+        }
+        state.todayCount = Math.max(state.todayCount + 1, state.dailyMissionDoneIds.length);
         saveState();
         updateStats();
-        if (state.todayCount === state.dailyGoal) {
-          showToast(`🎉 恭喜達成今日目標（${state.dailyGoal} 個單字）！`);
+        renderDailyMissionCard();
+        const nowComplete = state.dailyMissionDoneIds.length >= state.dailyMissionIds.length && state.dailyMissionIds.length > 0;
+        if (!wasComplete && nowComplete) {
+          showToast(`🎉 恭喜完成今日任務全部 ${state.dailyMissionIds.length} 個單字！`);
           if (typeof window.confetti === 'function') {
-            window.confetti({ particleCount: 55, spread: 60, origin: { y: 0.7 } });
+            window.confetti({ particleCount: 75, spread: 68, origin: { y: 0.65 } });
           }
         }
       }
 
-      // Update Header Stats
+      function renderDailyMissionCard() {
+        const chipsEl = document.getElementById('dm-word-chips');
+        const pillEl = document.getElementById('dm-progress-pill');
+        const summaryEl = document.getElementById('dm-ratio-summary');
+        if (!chipsEl || !pillEl) return;
+        ensureDailyMission(false);
+
+        const total = state.dailyMissionIds.length;
+        const done = state.dailyMissionDoneIds.length;
+        pillEl.textContent = done >= total && total > 0 ? `${done} / ${total} 已完成 🎉` : `${done} / ${total} 完成`;
+        pillEl.className = done >= total && total > 0
+          ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700'
+          : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700';
+
+        const { rNew, rWrong, rMastered } = getEffectiveRatios();
+        if (summaryEl) {
+          const phaseLabel = state.dmCustomRatio
+            ? '自訂比例'
+            : state.newWordsLearnedCount > 50
+            ? '進階階段（已背新字 > 50）'
+            : `基礎階段（已背新字 ${state.newWordsLearnedCount} / 50）`;
+          summaryEl.textContent = `目標 ${state.dailyGoal} 字 · 比例 新 ${rNew} : 錯 ${rWrong} : 熟 ${rMastered}（${phaseLabel}）`;
+        }
+
+        const bucketLabels = { new: '新單字', wrong: '錯誤單字', mastered: '熟練單字', reader: '閱讀生字' };
+        chipsEl.innerHTML = state.dailyMissionIds
+          .map((id, idx) => {
+            const w = getWordById(id);
+            if (!w) return '';
+            const isDone = state.dailyMissionDoneIds.includes(id);
+            const bucket = state.dailyMissionMeta[id] || (w.fromReader ? 'reader' : w.status === 'learning' ? 'wrong' : w.status === 'mastered' ? 'mastered' : 'new');
+            const cls = isDone
+              ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
+              : 'border-slate-200 bg-slate-50/70 hover:border-indigo-300 hover:bg-indigo-50/50 text-slate-800';
+            const checkIcon = isDone
+              ? '<span class="w-5 h-5 rounded-full bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0">✓</span>'
+              : `<span class="w-5 h-5 rounded-full bg-white border border-slate-300 text-slate-500 text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>`;
+            const titleText = isDone ? w.word : `第 ${idx + 1} 題`;
+            const subText = isDone ? w.meaning : `${bucketLabels[bucket] || '新單字'} · 點此作答`;
+            return `
+              <button type="button" data-dm-idx="${idx}" class="shrink-0 min-w-[126px] text-left p-2.5 rounded-2xl border transition flex items-center gap-2 ${cls}">
+                ${checkIcon}
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold truncate">${esc(titleText)}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${esc(subText)}</p>
+                </div>
+              </button>
+            `;
+          })
+          .join('');
+      }
+
+      function openDailyMissionQuiz(startIndex) {
+        ensureDailyMission(false);
+        if (state.dailyMissionIds.length === 0) return;
+        const stage = document.getElementById('dm-quiz-stage');
+        stage.classList.remove('hidden');
+
+        if (typeof startIndex === 'number') {
+          state.dmQuizIndex = Math.max(0, Math.min(startIndex, state.dailyMissionIds.length - 1));
+        } else {
+          const firstUndone = state.dailyMissionIds.findIndex((id) => !state.dailyMissionDoneIds.includes(id));
+          state.dmQuizIndex = firstUndone >= 0 ? firstUndone : 0;
+        }
+        renderDailyMissionQuestion();
+        lucide.createIcons();
+      }
+
+      function renderDailyMissionQuestion() {
+        const total = state.dailyMissionIds.length;
+        if (total === 0) return;
+        const w = getWordById(state.dailyMissionIds[state.dmQuizIndex]);
+        if (!w) return;
+
+        state.dmQuizChecked = false;
+        state.dmQuizHintLevel = 0;
+
+        const bucket = state.dailyMissionMeta[w.id] || (w.fromReader ? 'reader' : w.status === 'learning' ? 'wrong' : w.status === 'mastered' ? 'mastered' : 'new');
+        const badgeEl = document.getElementById('dm-q-bucket-badge');
+        if (bucket === 'reader') {
+          badgeEl.textContent = '閱讀生字';
+          badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700';
+        } else if (bucket === 'wrong' || w.status === 'learning') {
+          badgeEl.textContent = `錯誤單字（連對 ${w.correctStreak || 0}/3）`;
+          badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700';
+        } else if (bucket === 'mastered' || w.status === 'mastered') {
+          badgeEl.textContent = '熟練單字複習';
+          badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700';
+        } else {
+          badgeEl.textContent = '新單字';
+          badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700';
+        }
+
+        document.getElementById('dm-q-counter').textContent = `第 ${state.dmQuizIndex + 1} / ${total} 題`;
+        document.getElementById('dm-q-pos').textContent = `${w.pos || 'word'} · TOEIC ${w.toeicLevel || 750}`;
+        document.getElementById('dm-q-meaning').textContent = w.meaning;
+        document.getElementById('dm-q-hint-text').textContent = '';
+
+        const input = document.getElementById('dm-q-input');
+        input.value = '';
+        input.disabled = false;
+        input.className = 'w-full text-center text-lg sm:text-xl font-bold tracking-wide rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 focus:outline-none focus:border-indigo-500 transition';
+        document.getElementById('dm-q-submit').disabled = false;
+        document.getElementById('dm-q-feedback').classList.add('hidden');
+        setTimeout(() => input.focus(), 40);
+      }
+
+      async function submitDailyMissionAnswer(e) {
+        e.preventDefault();
+        if (state.dmQuizChecked) return;
+        const w = getWordById(state.dailyMissionIds[state.dmQuizIndex]);
+        if (!w) return;
+
+        const input = document.getElementById('dm-q-input');
+        const guess = input.value.trim();
+        if (!guess) {
+          showToast('請先輸入英文拼寫');
+          return;
+        }
+
+        state.dmQuizChecked = true;
+        input.disabled = true;
+        document.getElementById('dm-q-submit').disabled = true;
+
+        const isCorrect = guess.toLowerCase() === w.word.toLowerCase();
+        const statusMsg = applySrsOutcome(w, isCorrect);
+        checkAndReplenishNewWords(false);
+        markDailyMissionWordDone(w.id);
+
+        const fb = document.getElementById('dm-q-feedback');
+        const fbTitle = document.getElementById('dm-q-fb-title');
+        fb.classList.remove('hidden', 'border-emerald-200', 'border-rose-200');
+
+        if (isCorrect) {
+          fb.classList.add('border-emerald-200');
+          fbTitle.textContent = '✓ 拼寫正確！';
+          fbTitle.className = 'text-sm font-bold text-emerald-700';
+          input.classList.add('border-emerald-500', 'bg-emerald-50/40', 'text-emerald-800');
+        } else {
+          fb.classList.add('border-rose-200');
+          fbTitle.textContent = `✕ 拼寫有誤（你輸入：${guess}）`;
+          fbTitle.className = 'text-sm font-bold text-rose-700';
+          input.classList.add('border-rose-400', 'bg-rose-50/40', 'text-rose-800');
+        }
+
+        document.getElementById('dm-q-fb-status').textContent = statusMsg;
+        document.getElementById('dm-q-fb-word').textContent = w.word;
+        document.getElementById('dm-q-fb-ipa').textContent = w.ipa || '';
+
+        const exampleEn = w.example && w.example.trim()
+          ? w.example.trim()
+          : `We need to understand how to use "${w.word}" in daily business communication.`;
+        const exEl = document.getElementById('dm-q-fb-ex');
+        const exZhEl = document.getElementById('dm-q-fb-ex-zh');
+        exEl.textContent = exampleEn;
+
+        if (w.exampleZh && w.exampleZh.trim()) {
+          exZhEl.textContent = w.exampleZh.trim();
+        } else {
+          exZhEl.textContent = '正在取得例句中文翻譯...';
+          try {
+            const zh = await translateTextOnline(exampleEn);
+            w.exampleZh = zh;
+            saveState();
+            if (document.getElementById('dm-q-fb-word').textContent === w.word) {
+              exZhEl.textContent = zh;
+            }
+          } catch (_) {
+            if (document.getElementById('dm-q-fb-word').textContent === w.word) {
+              exZhEl.textContent = `（中文參考：${w.meaning}）`;
+            }
+          }
+        }
+
+        const isLast = state.dmQuizIndex >= state.dailyMissionIds.length - 1;
+        document.getElementById('dm-q-next-btn').textContent = isLast ? '完成今日任務' : '下一題 →';
+        speak(w.word);
+        lucide.createIcons();
+      }
+
+      function incrementDailyGoal(wordId) {
+        if (wordId) {
+          markDailyMissionWordDone(wordId);
+          return;
+        }
+        state.todayCount += 1;
+        saveState();
+        updateStats();
+      }
+
+            // Update Header Stats
       function updateStats() {
         const scoped = getScopedWords();
         const total = scoped.length;
@@ -1227,10 +2055,11 @@
         document.getElementById('stat-total').textContent = total;
         document.getElementById('stat-mastered').textContent = mastered;
         document.getElementById('stat-learning').textContent = learning;
-        const goal = Math.max(1, Number(state.dailyGoal) || 5);
-        document.getElementById('stat-today').textContent = state.todayCount;
+        const goal = Math.max(1, state.dailyMissionIds.length || Number(state.dailyGoal) || 5);
+        const doneCount = state.dailyMissionDoneIds.length;
+        document.getElementById('stat-today').textContent = doneCount;
         document.getElementById('stat-today-goal').textContent = goal;
-        const pct = Math.min(100, Math.round((state.todayCount / goal) * 100));
+        const pct = Math.min(100, Math.round((doneCount / goal) * 100));
         const barEl = document.getElementById('stat-today-bar');
         barEl.style.width = pct + '%';
         barEl.className = pct >= 100
@@ -1264,6 +2093,7 @@
         });
 
         if (viewName === 'flashcards') {
+          renderDailyMissionCard();
           rebuildFlashcardDeck(false);
           renderFlashcard();
         } else if (viewName === 'quiz') {
@@ -1283,7 +2113,7 @@
       // FLASHCARDS MODULE
       // ========================
       function getCategories() {
-        const base = ['all', 'learning', '日常會話', '商務職場', '多益核心', '旅遊探索'];
+        const base = ['daily', 'all', 'learning', '日常會話', '商務職場', '多益核心', '旅遊探索'];
         if (state.words.some((w) => w.category === '閱讀生字')) base.push('閱讀生字');
         if (state.words.some((w) => w.category === '自訂單字')) base.push('自訂單字');
         return base;
@@ -1291,7 +2121,7 @@
 
       function renderFcCategoryPills() {
         const container = document.getElementById('fc-category-pills');
-        const labels = { all: '全部', learning: '待加強' };
+        const labels = { daily: '今日任務', all: '全部', learning: '待加強' };
         const cats = getCategories();
         const scoped = getScopedWords();
         container.innerHTML = cats
@@ -1301,7 +2131,9 @@
               ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
               : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
             const count =
-              cat === 'all'
+              cat === 'daily'
+                ? state.dailyMissionIds.length
+                : cat === 'all'
                 ? scoped.length
                 : cat === 'learning'
                 ? scoped.filter((w) => w.status === 'learning').length
@@ -1314,7 +2146,9 @@
       function rebuildFlashcardDeck(doShuffle) {
         const scoped = getScopedWords();
         let filtered = scoped;
-        if (state.fcCategory === 'learning') {
+        if (state.fcCategory === 'daily') {
+          filtered = state.dailyMissionIds.map(getWordById).filter(Boolean);
+        } else if (state.fcCategory === 'learning') {
           filtered = scoped.filter((w) => w.status === 'learning');
         } else if (state.fcCategory !== 'all') {
           filtered = scoped.filter((w) => w.category === state.fcCategory);
@@ -1347,13 +2181,13 @@
 
         const statusBadge = document.getElementById('fc-status-badge');
         if (w.status === 'mastered') {
-          statusBadge.textContent = '已精熟';
+          statusBadge.textContent = '熟練單字';
           statusBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700';
         } else if (w.status === 'learning') {
-          statusBadge.textContent = '待加強';
+          statusBadge.textContent = `錯誤單字 (${w.correctStreak || 0}/3)`;
           statusBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700';
         } else {
-          statusBadge.textContent = '未學習';
+          statusBadge.textContent = '新單字';
           statusBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600';
         }
 
@@ -1375,7 +2209,12 @@
         const w = getWordById(state.fcDeckIds[state.fcIndex]);
         if (!w) return;
         w.status = newStatus;
-        incrementDailyGoal();
+        if (newStatus === 'mastered') {
+          incrementDailyGoal(w.id);
+        } else {
+          saveState();
+          updateStats();
+        }
         showToast(newStatus === 'mastered' ? `太棒了！「${w.word}」已標記為精熟` : `已將「${w.word}」加入待加強`);
 
         // Move to next card
@@ -1415,7 +2254,8 @@
           const cat = document.getElementById('quiz-cat-select').value;
           state.quizCat = cat;
           const scoped = getScopedWords();
-          if (cat === 'all') pool = scoped.slice();
+          if (cat === 'daily') pool = state.dailyMissionIds.map(getWordById).filter(Boolean);
+          else if (cat === 'all') pool = scoped.slice();
           else if (cat === 'learning') pool = scoped.filter((w) => w.status === 'learning');
           else pool = scoped.filter((w) => w.category === cat);
         }
@@ -1498,7 +2338,7 @@
         if (isCorrect) {
           state.quizScore += 1;
           if (item.target.status === 'new') item.target.status = 'mastered';
-          incrementDailyGoal();
+          incrementDailyGoal(item.target.id);
         } else {
           state.quizMissedIds.push(item.target.id);
           item.target.status = 'learning';
@@ -1592,7 +2432,8 @@
         state.spellCat = cat;
         const scoped = getScopedWords();
         let pool = scoped;
-        if (cat === 'learning') pool = scoped.filter((w) => w.status === 'learning');
+        if (cat === 'daily') pool = state.dailyMissionIds.map(getWordById).filter(Boolean);
+        else if (cat === 'learning') pool = scoped.filter((w) => w.status === 'learning');
         else if (cat !== 'all') pool = scoped.filter((w) => w.category === cat);
         state.spellPoolIds = shuffleArray(pool.map((w) => w.id));
         state.spellIndex = 0;
@@ -1665,7 +2506,7 @@
 
         if (isCorrect) {
           state.spellStreak += 1;
-          incrementDailyGoal();
+          incrementDailyGoal(w.id);
           fb.classList.add('bg-emerald-50', 'border-emerald-200');
           fbTitle.textContent = '✓ 拼字完全正確！';
           fbTitle.className = 'text-sm font-bold text-emerald-700';
@@ -1705,7 +2546,8 @@
         const filtered = state.words.filter((w) => {
           const lv = Number(w.toeicLevel) || 750;
           if (cat !== 'all' && w.category !== cat) return false;
-          if (st !== 'all' && w.status !== st) return false;
+          if (st === 'active' && w.status === 'mastered') return false;
+          if (st !== 'all' && st !== 'active' && w.status !== st) return false;
           if (lvFilter === 'target' && !isInTargetRange(w)) return false;
           if (lvFilter === '500-699' && (lv < 500 || lv > 699)) return false;
           if (lvFilter === '700-850' && (lv < 700 || lv > 850)) return false;
@@ -1729,9 +2571,9 @@
         list.innerHTML = filtered
           .map((w) => {
             const statusMap = {
-              mastered: { text: '已精熟', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-              learning: { text: '待加強', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-              new: { text: '未學習', cls: 'bg-slate-100 text-slate-600 border-slate-200' }
+              mastered: { text: '熟練單字', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+              learning: { text: `錯誤單字 (${w.correctStreak || 0}/3)`, cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+              new: { text: '新單字', cls: 'bg-slate-100 text-slate-600 border-slate-200' }
             };
             const badge = statusMap[w.status] || statusMap.new;
             return `
@@ -2095,8 +2937,53 @@
         return (match || paraText).trim().slice(0, 220);
       }
 
-      async function openTranslationPanel({ mode, text, contextSentence }) {
+      function positionTranslationPanel(anchorEl, fallbackRect) {
+        const stage = document.getElementById('reader-stage');
         const panel = document.getElementById('reader-trans-panel');
+        const arrow = document.getElementById('trans-popover-arrow');
+        if (!stage || !panel || panel.classList.contains('hidden')) return;
+
+        const rect = anchorEl ? anchorEl.getBoundingClientRect() : fallbackRect;
+        if (!rect) return;
+
+        const stageRect = stage.getBoundingClientRect();
+        const panelW = panel.offsetWidth || Math.min(340, stageRect.width - 16);
+        const panelH = panel.offsetHeight || 190;
+
+        // Horizontal position: center on anchor, clamped inside stage
+        const anchorCenterX = (rect.left - stageRect.left) + rect.width / 2;
+        let left = anchorCenterX - panelW / 2;
+        const minLeft = 8;
+        const maxLeft = Math.max(minLeft, stageRect.width - panelW - 8);
+        left = Math.max(minLeft, Math.min(maxLeft, left));
+
+        // Vertical position: prefer directly below; flip above if near bottom of viewport
+        const spaceBelow = window.innerHeight - rect.bottom - 76;
+        const spaceAbove = rect.top - 72;
+        let top;
+        if (spaceBelow >= panelH + 14 || spaceBelow >= spaceAbove) {
+          top = (rect.bottom - stageRect.top) + 10;
+          panel.classList.remove('pos-above');
+          panel.classList.add('pos-below');
+        } else {
+          top = Math.max(8, (rect.top - stageRect.top) - panelH - 10);
+          panel.classList.remove('pos-below');
+          panel.classList.add('pos-above');
+        }
+
+        panel.style.left = Math.round(left) + 'px';
+        panel.style.top = Math.round(top) + 'px';
+
+        if (arrow) {
+          const arrowX = Math.max(16, Math.min(panelW - 28, anchorCenterX - left - 6));
+          arrow.style.left = Math.round(arrowX) + 'px';
+        }
+      }
+
+      async function openTranslationPanel({ mode, text, contextSentence, anchorEl, anchorRect }) {
+        const panel = document.getElementById('reader-trans-panel');
+        state.readerAnchorEl = anchorEl || null;
+        state.readerAnchorRect = anchorRect || null;
         const badge = document.getElementById('trans-mode-badge');
         const posEl = document.getElementById('trans-pos');
         const ipaEl = document.getElementById('trans-ipa');
@@ -2108,6 +2995,7 @@
 
         panel.classList.remove('hidden');
         badge.textContent = mode === 'word' ? '單字翻譯' : '句子翻譯';
+        requestAnimationFrame(() => positionTranslationPanel(state.readerAnchorEl, state.readerAnchorRect));
         srcEl.textContent = text;
         posEl.textContent = '';
         ipaEl.textContent = '';
@@ -2161,6 +3049,7 @@
             }
             state.readerCurrentLookup.meaning = zhMeaning;
             saveBtn.classList.remove('hidden');
+            requestAnimationFrame(() => positionTranslationPanel(state.readerAnchorEl, state.readerAnchorRect));
           } catch (_) {
             if (!state.readerCurrentLookup || state.readerCurrentLookup.text !== text) return;
             resEl.textContent = '目前無法連線翻譯服務，請確認網路連線後再試。';
@@ -2171,6 +3060,7 @@
             if (!state.readerCurrentLookup || state.readerCurrentLookup.text !== text) return;
             resEl.textContent = zhSentence;
             state.readerCurrentLookup.meaning = zhSentence;
+            requestAnimationFrame(() => positionTranslationPanel(state.readerAnchorEl, state.readerAnchorRect));
           } catch (_) {
             if (!state.readerCurrentLookup || state.readerCurrentLookup.text !== text) return;
             resEl.textContent = '目前無法連線翻譯服務，請確認網路連線後再試。';
@@ -2192,11 +3082,17 @@
         const selected = sel.toString().replace(/\s+/g, ' ').trim();
         if (selected.length >= 4 && selected.includes(' ')) {
           state.readerSelectedText = selected;
+          try {
+            const r = sel.getRangeAt(0).getBoundingClientRect();
+            if (r && (r.width > 0 || r.height > 0)) {
+              state.readerAnchorRect = { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+            }
+          } catch (_) {}
           const bar = document.getElementById('reader-selection-bar');
           document.getElementById('reader-selection-preview').textContent = `已畫起：${selected}`;
           bar.classList.remove('hidden');
           if (autoTranslate) {
-            openTranslationPanel({ mode: 'sentence', text: selected, contextSentence: selected });
+            openTranslationPanel({ mode: 'sentence', text: selected, contextSentence: selected, anchorRect: state.readerAnchorRect });
           }
         } else {
           document.getElementById('reader-selection-bar').classList.add('hidden');
@@ -2229,6 +3125,149 @@
           state.fcIndex = 0;
           rebuildFlashcardDeck(false);
           renderFlashcard();
+        });
+
+        // Daily Mission Controls (Spelling Quiz + Settings Modal)
+        document.getElementById('dm-start-quiz-btn').addEventListener('click', () => {
+          openDailyMissionQuiz();
+        });
+        document.getElementById('dm-close-quiz-btn').addEventListener('click', () => {
+          document.getElementById('dm-quiz-stage').classList.add('hidden');
+        });
+        document.getElementById('dm-q-speak-hint').addEventListener('click', () => {
+          const w = getWordById(state.dailyMissionIds[state.dmQuizIndex]);
+          if (w) speak(w.word);
+        });
+        document.getElementById('dm-q-letter-hint').addEventListener('click', () => {
+          const w = getWordById(state.dailyMissionIds[state.dmQuizIndex]);
+          if (!w) return;
+          state.dmQuizHintLevel = Math.min(w.word.length - 1, state.dmQuizHintLevel + 1);
+          const chars = w.word.split('').map((ch, i) => (i < state.dmQuizHintLevel || ch === ' ' || ch === '-' ? ch : '_'));
+          document.getElementById('dm-q-hint-text').textContent = chars.join(' ');
+        });
+        document.getElementById('dm-quiz-form').addEventListener('submit', submitDailyMissionAnswer);
+        document.getElementById('dm-q-fb-speak-word').addEventListener('click', () => {
+          const w = getWordById(state.dailyMissionIds[state.dmQuizIndex]);
+          if (w) speak(w.word);
+        });
+        document.getElementById('dm-q-fb-speak-ex').addEventListener('click', () => {
+          const txt = document.getElementById('dm-q-fb-ex').textContent;
+          if (txt) speak(txt);
+        });
+        document.getElementById('dm-q-next-btn').addEventListener('click', () => {
+          if (state.dmQuizIndex < state.dailyMissionIds.length - 1) {
+            state.dmQuizIndex += 1;
+            renderDailyMissionQuestion();
+          } else {
+            document.getElementById('dm-quiz-stage').classList.add('hidden');
+            showToast('今日任務測驗已完成！');
+          }
+        });
+
+        document.getElementById('dm-start-fc-btn').addEventListener('click', () => {
+          state.fcCategory = 'daily';
+          state.fcIndex = 0;
+          rebuildFlashcardDeck(false);
+          renderFlashcard();
+          showToast(`已切換至今日任務（${state.dailyMissionIds.length} 字）字卡預習`);
+        });
+        document.getElementById('dm-refresh-btn').addEventListener('click', () => {
+          ensureDailyMission(true);
+          renderDailyMissionCard();
+          updateStats();
+          if (!document.getElementById('dm-quiz-stage').classList.contains('hidden')) {
+            renderDailyMissionQuestion();
+          }
+          if (state.fcCategory === 'daily') {
+            state.fcIndex = 0;
+            rebuildFlashcardDeck(false);
+            renderFlashcard();
+          }
+          showToast(`已為你重新挑選今日 ${state.dailyMissionIds.length} 個任務單字`);
+        });
+        document.getElementById('dm-word-chips').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-dm-idx]');
+          if (!btn) return;
+          openDailyMissionQuiz(Number(btn.dataset.dmIdx) || 0);
+        });
+
+        // Daily Mission Settings Modal
+        const dmModal = document.getElementById('dm-settings-modal');
+        const dmTotalSlider = document.getElementById('dm-total-slider');
+        const dmRNew = document.getElementById('dm-ratio-new');
+        const dmRWrong = document.getElementById('dm-ratio-wrong');
+        const dmRMastered = document.getElementById('dm-ratio-mastered');
+
+        function syncDmSettingsPreview() {
+          const total = Math.max(5, Math.min(50, Number(dmTotalSlider.value) || 5));
+          const rn = Math.max(0, Number(dmRNew.value) || 0);
+          const rw = Math.max(0, Number(dmRWrong.value) || 0);
+          const rm = Math.max(0, Number(dmRMastered.value) || 0);
+          document.getElementById('dm-total-val').textContent = total;
+          const alloc = computeBucketCounts(total, rn, rw, rm);
+          document.getElementById('dm-allocation-preview').textContent =
+            `預計分配：新單字 ${alloc.nNew} 字 · 錯誤單字 ${alloc.nWrong} 字 · 熟練單字 ${alloc.nMastered} 字`;
+        }
+
+        document.getElementById('dm-settings-btn').addEventListener('click', () => {
+          const { rNew, rWrong, rMastered } = getEffectiveRatios();
+          dmTotalSlider.value = state.dailyGoal;
+          dmRNew.value = rNew;
+          dmRWrong.value = rWrong;
+          dmRMastered.value = rMastered;
+          syncDmSettingsPreview();
+          dmModal.classList.remove('hidden');
+        });
+        const closeDmSettings = () => dmModal.classList.add('hidden');
+        document.getElementById('close-dm-settings').addEventListener('click', closeDmSettings);
+        document.getElementById('cancel-dm-settings').addEventListener('click', closeDmSettings);
+        dmModal.addEventListener('click', (e) => { if (e.target === dmModal) closeDmSettings(); });
+        [dmTotalSlider, dmRNew, dmRWrong, dmRMastered].forEach((el) => el.addEventListener('input', syncDmSettingsPreview));
+
+        document.getElementById('dm-reset-ratio-btn').addEventListener('click', () => {
+          state.dmCustomRatio = false;
+          const def = state.newWordsLearnedCount > 50 ? { rNew: 2, rWrong: 2, rMastered: 1 } : { rNew: 2, rWrong: 3, rMastered: 0 };
+          dmRNew.value = def.rNew;
+          dmRWrong.value = def.rWrong;
+          dmRMastered.value = def.rMastered;
+          syncDmSettingsPreview();
+          showToast('已恢復系統階段預設比例');
+        });
+
+        document.getElementById('save-dm-settings').addEventListener('click', () => {
+          const total = Math.max(5, Math.min(50, Number(dmTotalSlider.value) || 5));
+          const rn = Math.max(0, Number(dmRNew.value) || 0);
+          const rw = Math.max(0, Number(dmRWrong.value) || 0);
+          const rm = Math.max(0, Number(dmRMastered.value) || 0);
+          if (rn + rw + rm <= 0) {
+            showToast('三類單字比例總和至少需大於 0');
+            return;
+          }
+          state.dailyGoal = total;
+          state.dmRatioNew = rn;
+          state.dmRatioWrong = rw;
+          state.dmRatioMastered = rm;
+          const phaseDef = state.newWordsLearnedCount > 50 ? [2, 2, 1] : [2, 3, 0];
+          state.dmCustomRatio = !(rn === phaseDef[0] && rw === phaseDef[1] && rm === phaseDef[2]);
+          ensureDailyMission(true);
+          saveState();
+          closeDmSettings();
+          updateStats();
+          renderDailyMissionCard();
+          if (!document.getElementById('dm-quiz-stage').classList.contains('hidden')) {
+            renderDailyMissionQuestion();
+          }
+          showToast(`已更新每日任務：共 ${total} 字（新 ${rn} : 錯 ${rw} : 熟 ${rm}）`);
+        });
+
+        // Close anchored translation popover when clicking outside in reader
+        document.addEventListener('click', (e) => {
+          if (state.view !== 'reader') return;
+          const panel = document.getElementById('reader-trans-panel');
+          if (!panel || panel.classList.contains('hidden')) return;
+          if (panel.contains(e.target) || e.target.closest('.reader-word') || e.target.closest('#reader-translate-sel-btn')) return;
+          panel.classList.add('hidden');
+          document.querySelectorAll('.reader-word.is-active').forEach((el) => el.classList.remove('is-active'));
         });
 
         document.getElementById('fc-reset-filter').addEventListener('click', () => {
@@ -2505,7 +3544,7 @@
           const word = wordEl.dataset.word;
           const para = wordEl.closest('.reader-para');
           const sentence = extractSentenceAroundWord(para ? para.textContent : '', word);
-          openTranslationPanel({ mode: 'word', text: word, contextSentence: sentence });
+          openTranslationPanel({ mode: 'word', text: word, contextSentence: sentence, anchorEl: wordEl });
         });
 
         document.getElementById('reader-content').addEventListener('mouseup', () => {
@@ -2518,7 +3557,7 @@
         });
         document.getElementById('reader-translate-sel-btn').addEventListener('click', () => {
           if (state.readerSelectedText) {
-            openTranslationPanel({ mode: 'sentence', text: state.readerSelectedText, contextSentence: state.readerSelectedText });
+            openTranslationPanel({ mode: 'sentence', text: state.readerSelectedText, contextSentence: state.readerSelectedText, anchorRect: state.readerAnchorRect });
           }
         });
 
@@ -2556,7 +3595,7 @@
             return;
           }
           const midLevel = Math.round((state.currentToeic + state.targetToeic) / 2);
-          state.words.unshift({
+          const newWordObj = {
             id: 'read_' + Date.now(),
             word: cleanWord,
             ipa: item.ipa || '',
@@ -2566,14 +3605,38 @@
             exampleZh: '',
             category: '閱讀生字',
             toeicLevel: midLevel,
-            status: 'learning'
-          });
+            status: 'learning',
+            correctStreak: 0,
+            fromReader: true
+          };
+          state.words.unshift(newWordObj);
+          // Inject reader-saved word directly into today's Daily Mission so it appears immediately
+          if (!state.dailyMissionIds.includes(newWordObj.id)) {
+            const replaceIdx = state.dailyMissionIds.findIndex(
+              (id) => !state.dailyMissionDoneIds.includes(id) && state.dailyMissionMeta[id] !== 'reader'
+            );
+            if (replaceIdx >= 0 && state.dailyMissionIds.length >= state.dailyGoal) {
+              state.dailyMissionIds[replaceIdx] = newWordObj.id;
+            } else {
+              state.dailyMissionIds.push(newWordObj.id);
+            }
+            state.dailyMissionMeta[newWordObj.id] = 'reader';
+          }
           saveState();
           updateStats();
+          renderDailyMissionCard();
           renderReaderSection();
           document.getElementById('trans-save-word-btn').classList.add('hidden');
-          document.getElementById('trans-context-note').textContent = `已加入單字庫（閱讀生字 · TOEIC ${midLevel}）`;
-          showToast(`已將「${cleanWord}」加入單字庫與待加強！`);
+          document.getElementById('trans-context-note').textContent = `已加入單字庫並排入今日任務！`;
+          showToast(`已將「${cleanWord}」加入單字庫並排入今日每日任務！`);
+          if (newWordObj.example) {
+            translateTextOnline(newWordObj.example)
+              .then((zh) => {
+                newWordObj.exampleZh = zh;
+                saveState();
+              })
+              .catch(() => {});
+          }
         });
 
         // Word Bank Controls
