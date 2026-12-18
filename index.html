@@ -17,6 +17,7 @@
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
 
@@ -293,7 +294,7 @@
                   <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i> 字母提示
                 </button>
               </div>
-              <p id="dm-q-hint-text" class="mt-2.5 text-base font-mono tracking-[0.25em] text-indigo-600 font-bold min-h-[22px]"></p>
+              <p id="dm-q-hint-text" class="mt-2.5 text-base font-mono tracking-wider text-indigo-600 font-bold min-h-[22px]"></p>
             </div>
 
             <form id="dm-quiz-form" class="max-w-md mx-auto space-y-2.5" autocomplete="off">
@@ -622,6 +623,7 @@
               <option value="日常會話">日常會話</option>
               <option value="商務職場">商務職場</option>
               <option value="多益核心">多益核心</option>
+            <option value="多益高階">多益高階</option>
               <option value="旅遊探索">旅遊探索</option>
             </select>
           </div>
@@ -819,8 +821,16 @@
           </select>
         </div>
 
+        <div class="mt-3.5 px-3.5 py-2.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-2 text-xs text-indigo-800 font-medium">
+            <i data-lucide="cloud" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+            <span id="cloud-bank-badge">正在載入 4,000+ 多益常考擴充字庫...</span>
+          </div>
+          <button id="cloud-bank-retry-btn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition">重新載入字庫</button>
+        </div>
+
         <div class="flex items-center justify-between flex-wrap gap-2 mt-4 pt-3.5 border-t border-slate-100">
-          <p class="text-xs text-slate-500">顯示 <span id="wb-count" class="font-bold text-slate-800">0</span> 個單字</p>
+          <p class="text-xs text-slate-500">符合條件 <span id="wb-count" class="font-bold text-slate-800">0</span> 個單字（總字庫 <span id="wb-total-all" class="font-bold text-indigo-600">0</span> 字）</p>
           <div class="flex items-center gap-2 flex-wrap">
             <button id="wb-export-btn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-600 flex items-center gap-1.5 transition">
               <i data-lucide="download" class="w-3.5 h-3.5"></i> 匯出備份
@@ -837,6 +847,11 @@
       </div>
 
       <div id="wb-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      <div id="wb-load-more-wrap" class="mt-5 text-center hidden">
+        <button id="wb-load-more-btn" type="button" class="px-5 py-2.5 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/50 text-sm font-semibold text-indigo-700 shadow-xs transition">
+          載入更多單字
+        </button>
+      </div>
     </section>
   </main>
 
@@ -1060,6 +1075,22 @@
             <p id="dm-allocation-preview" class="font-bold">預計分配：新單字 2 字 · 錯誤單字 3 字 · 熟練單字 0 字</p>
             <p id="dm-phase-note" class="text-[11px] text-indigo-700 mt-1">階段規則：已背新單字超過 50 個後，預設會自動調整為 2 : 2 : 1（錯誤單字連對 3 次升級熟練；閱讀加入的生字會優先排入）。</p>
           </div>
+        </div>
+
+        <!-- Daily Reset Time Setting -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="dm-reset-time" class="text-xs font-bold text-slate-700">每日新任務開始時間</label>
+            <input id="dm-reset-time" type="time" value="03:00" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] text-slate-500 mr-1">快速選擇：</span>
+            <button type="button" data-reset-preset="00:00" class="dm-reset-preset px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-[11px] font-semibold text-slate-600 transition">00:00</button>
+            <button type="button" data-reset-preset="03:00" class="dm-reset-preset px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-[11px] font-semibold text-slate-600 transition">03:00</button>
+            <button type="button" data-reset-preset="04:00" class="dm-reset-preset px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-[11px] font-semibold text-slate-600 transition">04:00</button>
+            <button type="button" data-reset-preset="06:00" class="dm-reset-preset px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-[11px] font-semibold text-slate-600 transition">06:00</button>
+          </div>
+          <p class="text-[11px] text-slate-500">超過設定時間後，系統會自動派發新一天的每日任務（預設每天凌晨 03:00）。</p>
         </div>
 
         <div class="flex justify-end gap-2 pt-1">
@@ -1378,12 +1409,15 @@
         accent: 'en-US',
         slowSpeech: false,
         dailyGoal: 5,
+        dailyResetTime: '03:00',
         todayCount: 0,
-        todayDate: new Date().toISOString().slice(0, 10),
+        todayDate: '',
         dailyMissionDate: '',
         dailyMissionIds: [],
         dailyMissionMeta: {},
         dailyMissionDoneIds: [],
+        dailyMissionFailedIds: [],
+        dmQuizQueue: [],
         dmCustomRatio: false,
         dmRatioNew: 2,
         dmRatioWrong: 3,
@@ -1420,7 +1454,12 @@
         readerCurrentLookup: null,
         readerSelectedText: '',
         readerAnchorEl: null,
-        readerAnchorRect: null
+        readerAnchorRect: null,
+        cloudProgress: {},
+        deletedCloudIds: [],
+        cloudBankStatus: 'idle',
+        cloudLoadedCount: 0,
+        wbVisibleLimit: 60
       };
 
       let confirmCallback = null;
@@ -1436,16 +1475,275 @@
           .replace(/'/g, '&#39;');
       }
 
+      // Utility: Mission Day Key using local clock + customizable dailyResetTime (default 03:00)
+      function getMissionDayKey(resetTimeStr) {
+        const rt = typeof resetTimeStr === 'string' && /^\d{2}:\d{2}$/.test(resetTimeStr)
+          ? resetTimeStr
+          : (state.dailyResetTime || '03:00');
+        const [hh, mm] = rt.split(':').map(Number);
+        const now = new Date();
+        const currentMins = now.getHours() * 60 + now.getMinutes();
+        const resetMins = (hh || 0) * 60 + (mm || 0);
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (currentMins < resetMins) {
+          d.setDate(d.getDate() - 1);
+        }
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      let missionResetWatcher = null;
+      function startMissionResetWatcher() {
+        if (missionResetWatcher) clearInterval(missionResetWatcher);
+        missionResetWatcher = setInterval(() => {
+          const currentKey = getMissionDayKey();
+          if (state.dailyMissionDate && state.dailyMissionDate !== currentKey) {
+            state.todayDate = currentKey;
+            state.todayCount = 0;
+            ensureDailyMission(true);
+            updateStats();
+            renderDailyMissionCard();
+            if (!document.getElementById('dm-quiz-stage').classList.contains('hidden')) {
+              renderDailyMissionQuestion();
+            }
+            showToast(`🌅 已達 ${state.dailyResetTime}，今日新任務已自動開始！`);
+          }
+        }, 30000);
+      }
+
+      // ========================
+      // 4,000+ CLOUD TOEIC WORD BANK LOADER
+      // ========================
+      const CLOUD_TOEIC_DECKS = [
+        {
+          id: 'bec2',
+          label: '商務多益 BEC 中級',
+          url: 'https://cdn.jsdelivr.net/gh/RealKai42/qwerty-learner@master/public/dicts/BEC_2_T.json',
+          category: '商務職場',
+          toeicMin: 700,
+          toeicMax: 830
+        },
+        {
+          id: 'bec3',
+          label: '高階商務 BEC 高級',
+          url: 'https://cdn.jsdelivr.net/gh/RealKai42/qwerty-learner@master/public/dicts/BEC_3_T.json',
+          category: '商務職場',
+          toeicMin: 800,
+          toeicMax: 920
+        },
+        {
+          id: 'cet6',
+          label: '多益進階高頻',
+          url: 'https://cdn.jsdelivr.net/gh/RealKai42/qwerty-learner@master/public/dicts/CET6_T.json',
+          category: '多益核心',
+          toeicMin: 710,
+          toeicMax: 850
+        },
+        {
+          id: 'cet4',
+          label: '多益核心基礎',
+          url: 'https://cdn.jsdelivr.net/gh/RealKai42/qwerty-learner@master/public/dicts/CET4_T.json',
+          category: '多益核心',
+          toeicMin: 520,
+          toeicMax: 695
+        },
+        {
+          id: 'toefl',
+          label: '多益金色證書高階',
+          url: 'https://cdn.jsdelivr.net/gh/RealKai42/qwerty-learner@master/public/dicts/TOEFL_3_T.json',
+          category: '多益高階',
+          toeicMin: 855,
+          toeicMax: 960
+        }
+      ];
+
+      let openccConverterFn = null;
+      function toTraditionalTW(str) {
+        if (!str) return '';
+        try {
+          if (!openccConverterFn && window.OpenCC && typeof window.OpenCC.Converter === 'function') {
+            openccConverterFn = window.OpenCC.Converter({ from: 'cn', to: 'twp' });
+          }
+          if (openccConverterFn) return openccConverterFn(str);
+        } catch (_) {}
+        return str;
+      }
+
+      function hashWordToToeic(word, minLv, maxLv) {
+        let h = 0;
+        for (let i = 0; i < word.length; i += 1) {
+          h = ((h << 5) - h + word.charCodeAt(i)) | 0;
+        }
+        const span = Math.max(5, maxLv - minLv);
+        const offset = Math.abs(h) % (span + 1);
+        return Math.round((minLv + offset) / 5) * 5;
+      }
+
+      function parseCloudDictEntry(entry, deck) {
+        if (!entry || typeof entry.name !== 'string') return null;
+        const word = entry.name.trim();
+        if (!/^[a-zA-Z][a-zA-Z\-']{1,26}$/.test(word)) return null;
+        const rawTrans = Array.isArray(entry.trans) ? entry.trans : (typeof entry.trans === 'string' ? [entry.trans] : []);
+        const cleanedTrans = rawTrans.map((t) => String(t || '').trim()).filter(Boolean).slice(0, 3);
+        if (cleanedTrans.length === 0) return null;
+
+        let pos = 'word';
+        const firstLine = cleanedTrans[0];
+        const posMatch = firstLine.match(/^(n\.|v\.|vt\.|vi\.|adj\.|adv\.|prep\.|conj\.|pron\.|int\.|aux\.|num\.)\s*/i);
+        if (posMatch) {
+          pos = posMatch[1].toLowerCase();
+          cleanedTrans[0] = firstLine.slice(posMatch[0].length).trim() || firstLine;
+        }
+
+        const rawMeaning = cleanedTrans.join('；').replace(/\s+/g, ' ').trim();
+        const meaning = toTraditionalTW(rawMeaning);
+        if (!meaning) return null;
+
+        const phone = (entry.usphone || entry.ukphone || '').trim();
+        const ipa = phone ? (phone.startsWith('/') ? phone : `/${phone}/`) : '';
+        const id = 'cloud_' + word.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+
+        return {
+          id,
+          word,
+          ipa,
+          pos,
+          meaning,
+          example: '',
+          exampleZh: '',
+          category: deck.category,
+          toeicLevel: hashWordToToeic(word.toLowerCase(), deck.toeicMin, deck.toeicMax),
+          status: 'new',
+          correctStreak: 0,
+          fromReader: false,
+          isCloud: true
+        };
+      }
+
+      function updateCloudBankUI() {
+        const badge = document.getElementById('cloud-bank-badge');
+        const retryBtn = document.getElementById('cloud-bank-retry-btn');
+        const totalAllEl = document.getElementById('wb-total-all');
+        if (totalAllEl) totalAllEl.textContent = state.words.length.toLocaleString('en-US');
+        if (!badge) return;
+
+        if (state.cloudBankStatus === 'loading') {
+          badge.textContent = '正在載入 4,000+ 多益常考擴充字庫...';
+          if (retryBtn) retryBtn.classList.add('hidden');
+        } else if (state.cloudBankStatus === 'loaded') {
+          badge.textContent = `多益擴充字庫已就緒：共 ${state.words.length.toLocaleString('en-US')} 字（含商務 BEC、多益核心與高階）`;
+          if (retryBtn) retryBtn.classList.add('hidden');
+        } else if (state.cloudBankStatus === 'error') {
+          badge.textContent = `離線模式：目前使用內建 ${state.words.length} 個精選多益單字（連網後可載入 4,000+ 擴充字庫）`;
+          if (retryBtn) retryBtn.classList.remove('hidden');
+        }
+      }
+
+      async function loadCloudToeicBank(forceReload) {
+        if (state.cloudBankStatus === 'loading') return;
+        if (state.cloudBankStatus === 'loaded' && !forceReload) return;
+        state.cloudBankStatus = 'loading';
+        updateCloudBankUI();
+
+        try {
+          const results = await Promise.allSettled(
+            CLOUD_TOEIC_DECKS.map(async (deck) => {
+              const res = await fetch(deck.url, { mode: 'cors' });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const data = await res.json();
+              return { deck, data: Array.isArray(data) ? data : [] };
+            })
+          );
+
+          const existingByLower = new Set(state.words.map((w) => w.word.toLowerCase()));
+          const existingById = new Set(state.words.map((w) => w.id));
+          const deletedSet = new Set(state.deletedCloudIds || []);
+          const progressMap = state.cloudProgress || {};
+          let addedCount = 0;
+
+          results.forEach((r) => {
+            if (r.status !== 'fulfilled' || !r.value) return;
+            const { deck, data } = r.value;
+            for (let i = 0; i < data.length; i += 1) {
+              const item = parseCloudDictEntry(data[i], deck);
+              if (!item) continue;
+              const lw = item.word.toLowerCase();
+              if (deletedSet.has(item.id) || existingById.has(item.id) || existingByLower.has(lw)) continue;
+              const prog = progressMap[item.id];
+              if (prog) {
+                if (['new', 'learning', 'mastered'].includes(prog.s)) item.status = prog.s;
+                if (typeof prog.k === 'number') item.correctStreak = prog.k;
+                if (prog.r) item.fromReader = true;
+                if (prog.e) item.example = prog.e;
+                if (prog.z) item.exampleZh = prog.z;
+              }
+              existingById.add(item.id);
+              existingByLower.add(lw);
+              state.words.push(item);
+              addedCount += 1;
+            }
+          });
+
+          if (addedCount > 0 || state.words.length >= 1000) {
+            state.cloudLoadedCount = addedCount;
+            state.cloudBankStatus = 'loaded';
+            updateCloudBankUI();
+            updateStats();
+            renderDailyMissionCard();
+            if (state.view === 'wordbank') renderWordBank();
+            if (state.view === 'flashcards') {
+              rebuildFlashcardDeck(false);
+              renderFlashcard();
+            }
+          } else {
+            state.cloudBankStatus = 'error';
+            updateCloudBankUI();
+          }
+        } catch (_) {
+          state.cloudBankStatus = 'error';
+          updateCloudBankUI();
+        }
+      }
+
+      async function fetchWordExampleOnline(word) {
+        const fallback = `We often encounter the word "${word}" in workplace emails and business reports.`;
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 4500);
+          const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`, {
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (!res.ok) return fallback;
+          const json = await res.json();
+          if (Array.isArray(json)) {
+            for (const entry of json) {
+              for (const m of entry.meanings || []) {
+                for (const d of m.definitions || []) {
+                  if (d.example && d.example.trim().length > 10) {
+                    return d.example.trim();
+                  }
+                }
+              }
+            }
+          }
+        } catch (_) {}
+        return fallback;
+      }
+
       // Utility: Persistence
       function loadState() {
-        const today = new Date().toISOString().slice(0, 10);
         const defaultMap = new Map(DEFAULT_WORDS.map((w) => [w.id, w]));
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
+            state.cloudProgress = parsed.cloudProgress && typeof parsed.cloudProgress === 'object' ? parsed.cloudProgress : {};
+            state.deletedCloudIds = Array.isArray(parsed.deletedCloudIds) ? parsed.deletedCloudIds : [];
+
             if (Array.isArray(parsed.words) && parsed.words.length > 0) {
-              // Backfill toeicLevel on existing saved words and merge newly added default words
               const existingIds = new Set();
               state.words = parsed.words.map((w) => {
                 existingIds.add(w.id);
@@ -1460,12 +1758,26 @@
               DEFAULT_WORDS.forEach((dw) => {
                 if (!existingIds.has(dw.id)) {
                   state.words.push(JSON.parse(JSON.stringify(dw)));
+                  existingIds.add(dw.id);
                 }
               });
+              // Synchronously restore any cloud words that belong to today's active Daily Mission
+              if (Array.isArray(parsed.dailyMissionCloudSnapshot)) {
+                parsed.dailyMissionCloudSnapshot.forEach((cw) => {
+                  if (cw && cw.id && !existingIds.has(cw.id)) {
+                    state.words.push({ ...cw, isCloud: true });
+                    existingIds.add(cw.id);
+                  }
+                });
+              }
             } else {
               state.words = JSON.parse(JSON.stringify(DEFAULT_WORDS));
             }
             state.accent = parsed.accent === 'en-GB' ? 'en-GB' : 'en-US';
+            if (typeof parsed.dailyResetTime === 'string' && /^\d{2}:\d{2}$/.test(parsed.dailyResetTime)) {
+              state.dailyResetTime = parsed.dailyResetTime;
+            }
+            const today = getMissionDayKey(state.dailyResetTime);
             if (typeof parsed.currentToeic === 'number') state.currentToeic = parsed.currentToeic;
             if (typeof parsed.targetToeic === 'number') state.targetToeic = parsed.targetToeic;
             if (typeof parsed.levelFilterEnabled === 'boolean') state.levelFilterEnabled = parsed.levelFilterEnabled;
@@ -1491,6 +1803,12 @@
               state.dailyMissionDoneIds = Array.isArray(parsed.dailyMissionDoneIds)
                 ? parsed.dailyMissionDoneIds.filter((id) => state.dailyMissionIds.includes(id))
                 : [];
+              state.dailyMissionFailedIds = Array.isArray(parsed.dailyMissionFailedIds)
+                ? parsed.dailyMissionFailedIds.filter((id) => state.dailyMissionIds.includes(id))
+                : [];
+              state.dmQuizQueue = Array.isArray(parsed.dmQuizQueue)
+                ? parsed.dmQuizQueue.filter((id) => state.dailyMissionIds.includes(id) && !state.dailyMissionDoneIds.includes(id))
+                : state.dailyMissionIds.filter((id) => !state.dailyMissionDoneIds.includes(id));
             }
             state.todayDate = today;
             ensureDailyMission(false);
@@ -1498,27 +1816,66 @@
           }
         } catch (_) {}
         state.words = JSON.parse(JSON.stringify(DEFAULT_WORDS));
-        state.todayDate = today;
+        state.todayDate = getMissionDayKey();
         ensureDailyMission(false);
       }
 
       function saveState() {
         try {
+          const missionIdSet = new Set(state.dailyMissionIds || []);
+          const localWords = [];
+          const cloudProgress = { ...(state.cloudProgress || {}) };
+          const dailyMissionCloudSnapshot = [];
+
+          for (let i = 0; i < state.words.length; i += 1) {
+            const w = state.words[i];
+            if (!w.isCloud) {
+              localWords.push(w);
+            } else {
+              if (
+                w.status !== 'new' ||
+                (w.correctStreak || 0) > 0 ||
+                w.fromReader ||
+                (w.example && w.example.trim()) ||
+                (w.exampleZh && w.exampleZh.trim()) ||
+                missionIdSet.has(w.id)
+              ) {
+                cloudProgress[w.id] = {
+                  s: w.status,
+                  k: w.correctStreak || 0,
+                  r: w.fromReader ? 1 : 0,
+                  e: w.example || '',
+                  z: w.exampleZh || ''
+                };
+              }
+              if (missionIdSet.has(w.id)) {
+                dailyMissionCloudSnapshot.push(w);
+              }
+            }
+          }
+          state.cloudProgress = cloudProgress;
+
           localStorage.setItem(
             STORAGE_KEY,
             JSON.stringify({
-              words: state.words,
+              words: localWords,
+              cloudProgress,
+              deletedCloudIds: state.deletedCloudIds || [],
+              dailyMissionCloudSnapshot,
               accent: state.accent,
               currentToeic: state.currentToeic,
               targetToeic: state.targetToeic,
               levelFilterEnabled: state.levelFilterEnabled,
               dailyGoal: state.dailyGoal,
+              dailyResetTime: state.dailyResetTime,
               todayCount: state.todayCount,
               todayDate: state.todayDate,
               dailyMissionDate: state.dailyMissionDate,
               dailyMissionIds: state.dailyMissionIds,
               dailyMissionMeta: state.dailyMissionMeta,
               dailyMissionDoneIds: state.dailyMissionDoneIds,
+              dailyMissionFailedIds: state.dailyMissionFailedIds,
+              dmQuizQueue: state.dmQuizQueue,
               dmCustomRatio: state.dmCustomRatio,
               dmRatioNew: state.dmRatioNew,
               dmRatioWrong: state.dmRatioWrong,
@@ -1734,7 +2091,7 @@
 
       function ensureDailyMission(forceNew) {
         checkAndReplenishNewWords(false);
-        const today = new Date().toISOString().slice(0, 10);
+        const today = getMissionDayKey();
         const goal = Math.max(5, Math.min(50, Number(state.dailyGoal) || 5));
         if (!forceNew && state.dailyMissionDate === today && state.dailyMissionIds.length > 0) {
           return;
@@ -1799,6 +2156,8 @@
         state.dailyMissionIds = shuffledIds;
         state.dailyMissionMeta = meta;
         state.dailyMissionDoneIds = [];
+        state.dailyMissionFailedIds = [];
+        state.dmQuizQueue = shuffledIds.slice();
         state.dmQuizIndex = 0;
         state.dmQuizChecked = false;
         saveState();
@@ -1877,7 +2236,7 @@
             : state.newWordsLearnedCount > 50
             ? '進階階段（已背新字 > 50）'
             : `基礎階段（已背新字 ${state.newWordsLearnedCount} / 50）`;
-          summaryEl.textContent = `目標 ${state.dailyGoal} 字 · 比例 新 ${rNew} : 錯 ${rWrong} : 熟 ${rMastered}（${phaseLabel}）`;
+          summaryEl.textContent = `目標 ${state.dailyGoal} 字 · 每日 ${state.dailyResetTime} 更新 · 比例 新 ${rNew} : 錯 ${rWrong} : 熟 ${rMastered}（${phaseLabel}）`;
         }
 
         const bucketLabels = { new: '新單字', wrong: '錯誤單字', mastered: '熟練單字', reader: '閱讀生字' };
@@ -1886,15 +2245,24 @@
             const w = getWordById(id);
             if (!w) return '';
             const isDone = state.dailyMissionDoneIds.includes(id);
+            const isFailedToday = state.dailyMissionFailedIds.includes(id);
             const bucket = state.dailyMissionMeta[id] || (w.fromReader ? 'reader' : w.status === 'learning' ? 'wrong' : w.status === 'mastered' ? 'mastered' : 'new');
             const cls = isDone
               ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
+              : isFailedToday
+              ? 'border-amber-300 bg-amber-50/80 hover:border-amber-400 text-amber-900'
               : 'border-slate-200 bg-slate-50/70 hover:border-indigo-300 hover:bg-indigo-50/50 text-slate-800';
             const checkIcon = isDone
               ? '<span class="w-5 h-5 rounded-full bg-emerald-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0">✓</span>'
+              : isFailedToday
+              ? '<span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0">↻</span>'
               : `<span class="w-5 h-5 rounded-full bg-white border border-slate-300 text-slate-500 text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>`;
             const titleText = isDone ? w.word : `第 ${idx + 1} 題`;
-            const subText = isDone ? w.meaning : `${bucketLabels[bucket] || '新單字'} · 點此作答`;
+            const subText = isDone
+              ? (isFailedToday ? `${w.meaning}（重考通過）` : w.meaning)
+              : isFailedToday
+              ? '今日錯題 · 待重考'
+              : `${bucketLabels[bucket] || '新單字'} · 點此作答`;
             return `
               <button type="button" data-dm-idx="${idx}" class="shrink-0 min-w-[126px] text-left p-2.5 rounded-2xl border transition flex items-center gap-2 ${cls}">
                 ${checkIcon}
@@ -1908,34 +2276,64 @@
           .join('');
       }
 
+      function syncDmQuizQueue() {
+        // Ensure every undone word is present in dmQuizQueue
+        const undone = state.dailyMissionIds.filter((id) => !state.dailyMissionDoneIds.includes(id));
+        state.dmQuizQueue = state.dmQuizQueue.filter((id) => undone.includes(id));
+        undone.forEach((id) => {
+          if (!state.dmQuizQueue.includes(id)) state.dmQuizQueue.push(id);
+        });
+      }
+
+      function getCurrentDmWord() {
+        syncDmQuizQueue();
+        if (state.dmQuizQueue.length === 0) return null;
+        return getWordById(state.dmQuizQueue[0]);
+      }
+
       function openDailyMissionQuiz(startIndex) {
         ensureDailyMission(false);
         if (state.dailyMissionIds.length === 0) return;
-        const stage = document.getElementById('dm-quiz-stage');
-        stage.classList.remove('hidden');
+        syncDmQuizQueue();
+
+        if (state.dmQuizQueue.length === 0) {
+          showToast('🎉 今日任務所有單字都已經答對通關了！');
+          return;
+        }
 
         if (typeof startIndex === 'number') {
-          state.dmQuizIndex = Math.max(0, Math.min(startIndex, state.dailyMissionIds.length - 1));
-        } else {
-          const firstUndone = state.dailyMissionIds.findIndex((id) => !state.dailyMissionDoneIds.includes(id));
-          state.dmQuizIndex = firstUndone >= 0 ? firstUndone : 0;
+          const clickedId = state.dailyMissionIds[startIndex];
+          if (clickedId && !state.dailyMissionDoneIds.includes(clickedId)) {
+            state.dmQuizQueue = [clickedId, ...state.dmQuizQueue.filter((id) => id !== clickedId)];
+          }
         }
+
+        document.getElementById('dm-quiz-stage').classList.remove('hidden');
         renderDailyMissionQuestion();
         lucide.createIcons();
       }
 
       function renderDailyMissionQuestion() {
+        syncDmQuizQueue();
         const total = state.dailyMissionIds.length;
-        if (total === 0) return;
-        const w = getWordById(state.dailyMissionIds[state.dmQuizIndex]);
+        const remaining = state.dmQuizQueue.length;
+        if (total === 0 || remaining === 0) {
+          document.getElementById('dm-quiz-stage').classList.add('hidden');
+          return;
+        }
+        const w = getWordById(state.dmQuizQueue[0]);
         if (!w) return;
 
         state.dmQuizChecked = false;
         state.dmQuizHintLevel = 0;
 
+        const isRetry = state.dailyMissionFailedIds.includes(w.id);
         const bucket = state.dailyMissionMeta[w.id] || (w.fromReader ? 'reader' : w.status === 'learning' ? 'wrong' : w.status === 'mastered' ? 'mastered' : 'new');
         const badgeEl = document.getElementById('dm-q-bucket-badge');
-        if (bucket === 'reader') {
+        if (isRetry) {
+          badgeEl.textContent = '今日錯題重考（不計連對）';
+          badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700';
+        } else if (bucket === 'reader') {
           badgeEl.textContent = '閱讀生字';
           badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-violet-50 text-violet-700';
         } else if (bucket === 'wrong' || w.status === 'learning') {
@@ -1949,7 +2347,8 @@
           badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700';
         }
 
-        document.getElementById('dm-q-counter').textContent = `第 ${state.dmQuizIndex + 1} / ${total} 題`;
+        const doneCount = state.dailyMissionDoneIds.length;
+        document.getElementById('dm-q-counter').textContent = `已通過 ${doneCount} / ${total} 題（剩餘 ${remaining} 題）`;
         document.getElementById('dm-q-pos').textContent = `${w.pos || 'word'} · TOEIC ${w.toeicLevel || 750}`;
         document.getElementById('dm-q-meaning').textContent = w.meaning;
         document.getElementById('dm-q-hint-text').textContent = '';
@@ -1966,7 +2365,7 @@
       async function submitDailyMissionAnswer(e) {
         e.preventDefault();
         if (state.dmQuizChecked) return;
-        const w = getWordById(state.dailyMissionIds[state.dmQuizIndex]);
+        const w = getCurrentDmWord();
         if (!w) return;
 
         const input = document.getElementById('dm-q-input');
@@ -1981,9 +2380,39 @@
         document.getElementById('dm-q-submit').disabled = true;
 
         const isCorrect = guess.toLowerCase() === w.word.toLowerCase();
-        const statusMsg = applySrsOutcome(w, isCorrect);
-        checkAndReplenishNewWords(false);
-        markDailyMissionWordDone(w.id);
+        const alreadyFailedToday = state.dailyMissionFailedIds.includes(w.id);
+        let statusMsg = '';
+
+        // Remove current word from front of queue
+        state.dmQuizQueue.shift();
+
+        if (isCorrect) {
+          if (alreadyFailedToday) {
+            // Failed earlier today: passes today's mission, but remains in 錯誤單字 with 0 streak until next daily mission!
+            w.status = 'learning';
+            w.correctStreak = 0;
+            statusMsg = '重考通過！因今日曾答錯，此字維持「錯誤單字」，下次每日任務背對才開始計入連續背對次數。';
+          } else {
+            statusMsg = applySrsOutcome(w, true);
+            checkAndReplenishNewWords(false);
+          }
+          markDailyMissionWordDone(w.id);
+        } else {
+          // Wrong today: immediately move to 錯誤單字 (streak = 0), mark failed today, and re-queue at the end!
+          if (!alreadyFailedToday) {
+            applySrsOutcome(w, false);
+            checkAndReplenishNewWords(false);
+            state.dailyMissionFailedIds.push(w.id);
+          } else {
+            w.status = 'learning';
+            w.correctStreak = 0;
+          }
+          state.dmQuizQueue.push(w.id);
+          statusMsg = '已歸類到「錯誤單字」，此題已排到今日其他單字之後再次出現，答對才算通關！';
+          saveState();
+          updateStats();
+          renderDailyMissionCard();
+        }
 
         const fb = document.getElementById('dm-q-feedback');
         const fbTitle = document.getElementById('dm-q-fb-title');
@@ -1991,7 +2420,7 @@
 
         if (isCorrect) {
           fb.classList.add('border-emerald-200');
-          fbTitle.textContent = '✓ 拼寫正確！';
+          fbTitle.textContent = alreadyFailedToday ? '✓ 重考拼寫正確！' : '✓ 拼寫正確！';
           fbTitle.className = 'text-sm font-bold text-emerald-700';
           input.classList.add('border-emerald-500', 'bg-emerald-50/40', 'text-emerald-800');
         } else {
@@ -2005,17 +2434,31 @@
         document.getElementById('dm-q-fb-word').textContent = w.word;
         document.getElementById('dm-q-fb-ipa').textContent = w.ipa || '';
 
-        const exampleEn = w.example && w.example.trim()
-          ? w.example.trim()
-          : `We need to understand how to use "${w.word}" in daily business communication.`;
         const exEl = document.getElementById('dm-q-fb-ex');
         const exZhEl = document.getElementById('dm-q-fb-ex-zh');
-        exEl.textContent = exampleEn;
+        let exampleEn = w.example && w.example.trim() ? w.example.trim() : '';
+
+        if (!exampleEn) {
+          exEl.textContent = '正在取得真實英文例句...';
+          exZhEl.textContent = '正在取得例句中文翻譯...';
+          exampleEn = await fetchWordExampleOnline(w.word);
+          w.example = exampleEn;
+          saveState();
+          if (document.getElementById('dm-q-fb-word').textContent === w.word) {
+            exEl.textContent = exampleEn;
+          }
+        } else {
+          exEl.textContent = exampleEn;
+        }
 
         if (w.exampleZh && w.exampleZh.trim()) {
-          exZhEl.textContent = w.exampleZh.trim();
+          if (document.getElementById('dm-q-fb-word').textContent === w.word) {
+            exZhEl.textContent = w.exampleZh.trim();
+          }
         } else {
-          exZhEl.textContent = '正在取得例句中文翻譯...';
+          if (document.getElementById('dm-q-fb-word').textContent === w.word) {
+            exZhEl.textContent = '正在取得例句中文翻譯...';
+          }
           try {
             const zh = await translateTextOnline(exampleEn);
             w.exampleZh = zh;
@@ -2030,13 +2473,13 @@
           }
         }
 
-        const isLast = state.dmQuizIndex >= state.dailyMissionIds.length - 1;
-        document.getElementById('dm-q-next-btn').textContent = isLast ? '完成今日任務' : '下一題 →';
+        const allPassed = state.dmQuizQueue.length === 0;
+        document.getElementById('dm-q-next-btn').textContent = allPassed ? '🎉 通關完成' : '下一題 →';
         speak(w.word);
         lucide.createIcons();
       }
 
-      function incrementDailyGoal(wordId) {
+            function incrementDailyGoal(wordId) {
         if (wordId) {
           markDailyMissionWordDone(wordId);
           return;
@@ -2556,8 +2999,12 @@
           return true;
         });
 
-        document.getElementById('wb-count').textContent = filtered.length;
+        document.getElementById('wb-count').textContent = filtered.length.toLocaleString('en-US');
+        const totalAllEl = document.getElementById('wb-total-all');
+        if (totalAllEl) totalAllEl.textContent = state.words.length.toLocaleString('en-US');
         const list = document.getElementById('wb-list');
+        const loadMoreWrap = document.getElementById('wb-load-more-wrap');
+        const loadMoreBtn = document.getElementById('wb-load-more-btn');
 
         if (filtered.length === 0) {
           list.innerHTML = `
@@ -2565,10 +3012,21 @@
               <p class="text-slate-500 text-sm">找不到符合條件的單字</p>
             </div>
           `;
+          if (loadMoreWrap) loadMoreWrap.classList.add('hidden');
           return;
         }
 
-        list.innerHTML = filtered
+        const visibleItems = filtered.slice(0, state.wbVisibleLimit || 60);
+        if (loadMoreWrap && loadMoreBtn) {
+          if (filtered.length > visibleItems.length) {
+            loadMoreWrap.classList.remove('hidden');
+            loadMoreBtn.textContent = `載入更多單字（已顯示 ${visibleItems.length.toLocaleString('en-US')} / ${filtered.length.toLocaleString('en-US')} 字）`;
+          } else {
+            loadMoreWrap.classList.add('hidden');
+          }
+        }
+
+        list.innerHTML = visibleItems
           .map((w) => {
             const statusMap = {
               mastered: { text: '熟練單字', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
@@ -3135,32 +3593,32 @@
           document.getElementById('dm-quiz-stage').classList.add('hidden');
         });
         document.getElementById('dm-q-speak-hint').addEventListener('click', () => {
-          const w = getWordById(state.dailyMissionIds[state.dmQuizIndex]);
+          const w = getCurrentDmWord();
           if (w) speak(w.word);
         });
         document.getElementById('dm-q-letter-hint').addEventListener('click', () => {
-          const w = getWordById(state.dailyMissionIds[state.dmQuizIndex]);
+          const w = getCurrentDmWord();
           if (!w) return;
-          state.dmQuizHintLevel = Math.min(w.word.length - 1, state.dmQuizHintLevel + 1);
-          const chars = w.word.split('').map((ch, i) => (i < state.dmQuizHintLevel || ch === ' ' || ch === '-' ? ch : '_'));
-          document.getElementById('dm-q-hint-text').textContent = chars.join(' ');
+          state.dmQuizHintLevel = Math.min(Math.max(1, w.word.length - 1), state.dmQuizHintLevel + 1);
+          const prefix = w.word.slice(0, state.dmQuizHintLevel);
+          document.getElementById('dm-q-hint-text').textContent = `開頭提示：${prefix} •••`;
         });
         document.getElementById('dm-quiz-form').addEventListener('submit', submitDailyMissionAnswer);
         document.getElementById('dm-q-fb-speak-word').addEventListener('click', () => {
-          const w = getWordById(state.dailyMissionIds[state.dmQuizIndex]);
-          if (w) speak(w.word);
+          const wordText = document.getElementById('dm-q-fb-word').textContent;
+          if (wordText) speak(wordText);
         });
         document.getElementById('dm-q-fb-speak-ex').addEventListener('click', () => {
           const txt = document.getElementById('dm-q-fb-ex').textContent;
           if (txt) speak(txt);
         });
         document.getElementById('dm-q-next-btn').addEventListener('click', () => {
-          if (state.dmQuizIndex < state.dailyMissionIds.length - 1) {
-            state.dmQuizIndex += 1;
+          syncDmQuizQueue();
+          if (state.dmQuizQueue.length > 0) {
             renderDailyMissionQuestion();
           } else {
             document.getElementById('dm-quiz-stage').classList.add('hidden');
-            showToast('今日任務測驗已完成！');
+            showToast('🎉 今日任務全數答對通關！');
           }
         });
 
@@ -3209,12 +3667,20 @@
             `預計分配：新單字 ${alloc.nNew} 字 · 錯誤單字 ${alloc.nWrong} 字 · 熟練單字 ${alloc.nMastered} 字`;
         }
 
+        const dmResetTimeInput = document.getElementById('dm-reset-time');
+        document.querySelectorAll('.dm-reset-preset').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            dmResetTimeInput.value = btn.dataset.resetPreset;
+          });
+        });
+
         document.getElementById('dm-settings-btn').addEventListener('click', () => {
           const { rNew, rWrong, rMastered } = getEffectiveRatios();
           dmTotalSlider.value = state.dailyGoal;
           dmRNew.value = rNew;
           dmRWrong.value = rWrong;
           dmRMastered.value = rMastered;
+          dmResetTimeInput.value = state.dailyResetTime || '03:00';
           syncDmSettingsPreview();
           dmModal.classList.remove('hidden');
         });
@@ -3243,13 +3709,26 @@
             showToast('三類單字比例總和至少需大於 0');
             return;
           }
+          const newResetTime = /^\d{2}:\d{2}$/.test(dmResetTimeInput.value) ? dmResetTimeInput.value : '03:00';
+          const countOrRatioChanged =
+            total !== state.dailyGoal ||
+            rn !== state.dmRatioNew ||
+            rw !== state.dmRatioWrong ||
+            rm !== state.dmRatioMastered;
+
           state.dailyGoal = total;
+          state.dailyResetTime = newResetTime;
           state.dmRatioNew = rn;
           state.dmRatioWrong = rw;
           state.dmRatioMastered = rm;
           const phaseDef = state.newWordsLearnedCount > 50 ? [2, 2, 1] : [2, 3, 0];
           state.dmCustomRatio = !(rn === phaseDef[0] && rw === phaseDef[1] && rm === phaseDef[2]);
-          ensureDailyMission(true);
+
+          const newDayKey = getMissionDayKey(newResetTime);
+          if (countOrRatioChanged || newDayKey !== state.dailyMissionDate) {
+            state.todayDate = newDayKey;
+            ensureDailyMission(true);
+          }
           saveState();
           closeDmSettings();
           updateStats();
@@ -3257,7 +3736,7 @@
           if (!document.getElementById('dm-quiz-stage').classList.contains('hidden')) {
             renderDailyMissionQuestion();
           }
-          showToast(`已更新每日任務：共 ${total} 字（新 ${rn} : 錯 ${rw} : 熟 ${rm}）`);
+          showToast(`已更新每日任務：共 ${total} 字 · 每日 ${newResetTime} 開始新任務`);
         });
 
         // Close anchored translation popover when clicking outside in reader
@@ -3621,6 +4100,9 @@
               state.dailyMissionIds.push(newWordObj.id);
             }
             state.dailyMissionMeta[newWordObj.id] = 'reader';
+            if (!state.dmQuizQueue.includes(newWordObj.id)) {
+              state.dmQuizQueue.push(newWordObj.id);
+            }
           }
           saveState();
           updateStats();
@@ -3640,10 +4122,21 @@
         });
 
         // Word Bank Controls
-        document.getElementById('wb-search').addEventListener('input', renderWordBank);
-        document.getElementById('wb-cat-filter').addEventListener('change', renderWordBank);
-        document.getElementById('wb-level-filter').addEventListener('change', renderWordBank);
-        document.getElementById('wb-status-filter').addEventListener('change', renderWordBank);
+        const resetWbPageAndRender = () => {
+          state.wbVisibleLimit = 60;
+          renderWordBank();
+        };
+        document.getElementById('wb-search').addEventListener('input', resetWbPageAndRender);
+        document.getElementById('wb-cat-filter').addEventListener('change', resetWbPageAndRender);
+        document.getElementById('wb-level-filter').addEventListener('change', resetWbPageAndRender);
+        document.getElementById('wb-status-filter').addEventListener('change', resetWbPageAndRender);
+        document.getElementById('wb-load-more-btn').addEventListener('click', () => {
+          state.wbVisibleLimit = (state.wbVisibleLimit || 60) + 60;
+          renderWordBank();
+        });
+        document.getElementById('cloud-bank-retry-btn').addEventListener('click', () => {
+          loadCloudToeicBank(true);
+        });
 
         document.getElementById('wb-list').addEventListener('click', (e) => {
           const speakBtn = e.target.closest('[data-speak]');
@@ -3667,6 +4160,9 @@
             const w = getWordById(delBtn.dataset.delId);
             if (!w) return;
             openConfirm('刪除單字', `確定要從單字庫中刪除「${w.word}」嗎？`, () => {
+              if (w.isCloud && !state.deletedCloudIds.includes(w.id)) {
+                state.deletedCloudIds.push(w.id);
+              }
               state.words = state.words.filter((item) => item.id !== w.id);
               saveState();
               updateStats();
@@ -3733,10 +4229,14 @@
         document.getElementById('wb-reset-btn').addEventListener('click', () => {
           openConfirm('重置學習進度', '這會清除目前的精熟紀錄並還原預設單字庫，確定要重置嗎？', () => {
             state.words = JSON.parse(JSON.stringify(DEFAULT_WORDS));
+            state.cloudProgress = {};
+            state.deletedCloudIds = [];
+            state.cloudBankStatus = 'idle';
             state.todayCount = 0;
             saveState();
             updateStats();
             renderWordBank();
+            loadCloudToeicBank(true);
             showToast('已重置所有學習進度');
           });
         });
@@ -3843,6 +4343,8 @@
         bindEvents();
         updateStats();
         switchView('flashcards');
+        startMissionResetWatcher();
+        loadCloudToeicBank(false);
       }
 
       init();
